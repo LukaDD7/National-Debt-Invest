@@ -209,10 +209,12 @@ def write_p0_output_manifest(run_pairs: dict[str, str], git_commit: str, additio
                         "bytes": path.stat().st_size, "sha256": sha256_file(path),
                     })
     manifests = []
-    for name in ["sources.jsonl", "sources_proxy.json", "sources_pit.json", "alfred_verification_audit.json", "data_audit_proxy.csv", "data_audit_pit.csv", "data_audit_proxy_lag1.csv", "data_audit_proxy_lag10.csv"]:
+    for name in ["sources.jsonl", "active_proxy.json", "active_pit.json", "alfred_verification_audit.json", "data_audit_proxy.csv", "data_audit_pit.csv", "data_audit_proxy_lag1.csv", "data_audit_proxy_lag10.csv"]:
         path = ROOT / "data" / "manifests" / name
         if path.is_file():
             manifests.append({"path": str(path.relative_to(ROOT)), "bytes": path.stat().st_size, "sha256": sha256_file(path)})
+    if {Path(row["path"]).name for row in manifests} != {"sources.jsonl", "active_proxy.json", "active_pit.json", "alfred_verification_audit.json", "data_audit_proxy.csv", "data_audit_pit.csv", "data_audit_proxy_lag1.csv", "data_audit_proxy_lag10.csv"}:
+        raise RuntimeError("P0 data manifest is incomplete")
     result = {
         "generated_at_utc": utc_now(),
         "git_commit": git_commit,
