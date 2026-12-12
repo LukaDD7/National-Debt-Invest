@@ -5,7 +5,7 @@ import pandas as pd
 
 from .calendar import nyse_sessions
 from .download import load_config
-from .quality import etf_return_table
+from .quality import etf_return_table, historical_return_window
 
 
 def add_emissions(stream: pd.DataFrame, spy: pd.DataFrame) -> pd.DataFrame:
@@ -59,18 +59,49 @@ def build_decision_features(stream: pd.DataFrame, tlt: pd.DataFrame) -> pd.DataF
     sessions = sessions[(sessions >= pd.Timestamp("2006-01-01")) & (sessions <= pd.Timestamp(config["end_date"]))]
     records = []
     for date in sessions:
+        last5 = historical_return_window(returns, date, 5)
+        last20 = historical_return_window(returns, date, 20)
+        observed_etf_dates = pd.concat([last5.values, last20.values]).dropna().index
+        etf_max = observed_etf_dates.max() if len(observed_etf_dates) else pd.NaT
+        record: dict[str, object] = {
+            "decision_date": date,
+            "feature_valid": False,
+            "tlt_ret5": last5.values.sum() if last5.valid else np.nan,
+            "tlt_vol20": last20.values.std(ddof=1) if last20.valid else np.nan,
+            "tlt_ret5_window_start": last5.start_date,
+            "tlt_ret5_window_end": last5.end_date,
+            "tlt_ret5_observation_count": last5.observation_count,
+            "tlt_ret5_expected_count": 5,
+            "tlt_ret5_window_valid": last5.valid,
+            "tlt_ret5_invalid_reason": last5.invalid_reason,
+            "tlt_vol20_window_start": last20.start_date,
+            "tlt_vol20_window_end": last20.end_date,
+            "tlt_vol20_observation_count": last20.observation_count,
+            "tlt_vol20_expected_count": 20,
+            "tlt_vol20_window_valid": last20.valid,
+            "tlt_vol20_invalid_reason": last20.invalid_reason,
+            "etf_input_max_source_date": etf_max,
+        }
         visible = stream[stream["first_emitted_on"] <= date]
-        record: dict[str, object] = {"decision_date": date, "feature_valid": False}
         if visible.empty:
-            record["invalid_reason"] = "no_emitted_common_observation"
+            record.update({
+                "macro_input_max_available_date": pd.NaT,
+                "hmm_input_max_available_date": pd.NaT,
+                "feature_max_available_date": etf_max,
+                "invalid_reason": "no_emitted_common_observation",
+            })
             records.append(record)
             continue
         current = visible.iloc[-1]
         position = int(current["sequence_position"])
         age = (date - current["observation_date"]).days
+        macro_max = pd.Timestamp(current["first_emitted_on"])
         record.update({
             "common_observation_date": current["observation_date"],
-            "feature_max_available_date": current["first_emitted_on"],
+            "macro_input_max_available_date": macro_max,
+            "etf_input_max_source_date": etf_max,
+            "hmm_input_max_available_date": macro_max,
+            "feature_max_available_date": max(macro_max, etf_max) if pd.notna(etf_max) else macro_max,
             "sequence_id": current["sequence_id"], "sequence_position": position,
             "obs_age_days": age,
         })
@@ -82,13 +113,6 @@ def build_decision_features(stream: pd.DataFrame, tlt: pd.DataFrame) -> pd.DataF
             record[f"{column}_1"] = current[column]
             record[f"{column}_5"] = current[f"{column}_sum5"]
         record["y30_level"] = current["y30"]
-        session_position = sessions.get_loc(date)
-        full_sessions = nyse_sessions()
-        full_position = full_sessions.get_loc(date)
-        last5 = returns.iloc[max(0, full_position - 4): full_position + 1]["close_log_return"]
-        last20 = returns.iloc[max(0, full_position - 19): full_position + 1]["close_log_return"]
-        record["tlt_ret5"] = last5.sum() if len(last5) == 5 and last5.notna().all() else np.nan
-        record["tlt_vol20"] = last20.std(ddof=1) if len(last20) == 20 and last20.notna().all() else np.nan
         for column in emission:
             record[f"{column}_1"] = current[column]
             record[f"{column}_5"] = current[f"{column}_sum5"]

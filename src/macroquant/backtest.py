@@ -9,7 +9,7 @@ import pandas as pd
 from .calendar import nyse_sessions
 from .download import ROOT, load_config, source_track, track_from_run
 from .pipeline import load_prepared
-from .quality import etf_return_table
+from .quality import etf_return_table, historical_return_window
 
 
 def cycles_for_split(split: str, tlt: pd.DataFrame) -> pd.DataFrame:
@@ -38,13 +38,11 @@ def signal_map(predictions: pd.DataFrame, split: str, target: str, model: str) -
     return {row.decision_date: {"prediction": row.prediction, "feature_max_available_date": row.feature_max_available_date} for row in selected.itertuples()}
 
 
-def momentum_signal(returns: pd.DataFrame, decision: pd.Timestamp) -> float:
-    sessions = nyse_sessions()
-    position = sessions.get_loc(decision)
-    values = returns["close_log_return"].iloc[position - 19: position + 1]
-    if len(values) != 20 or not values.notna().all():
+def momentum_signal(returns: pd.DataFrame, decision: pd.Timestamp, sessions: pd.DatetimeIndex | None = None) -> float:
+    window = historical_return_window(returns, decision, 20, sessions)
+    if not window.valid:
         return 0.0
-    return float(values.sum())
+    return float(window.values.sum())
 
 
 def simulate_strategy(
@@ -169,6 +167,7 @@ def run_track_backtests(run_id: str) -> None:
     models = sorted(predictions[(predictions["target"] == "tlt") & (predictions["horizon"] == 5)]["model"].unique())
     cash_yields = cash_yield_series(observations)
     all_daily, all_orders, all_cycles = [], [], []
+    momentum_input_records = []
     failures = []
     for split in ["historical_oos", "review_2026"]:
         cycles = cycles_for_split(split, yahoo["tlt"])
@@ -184,8 +183,28 @@ def run_track_backtests(run_id: str) -> None:
         strategies.append(("RATE_M8", {date: {**signal, "target": int(np.isfinite(signal["prediction"]) and signal["prediction"] < config["rate_signal_threshold_bp"])} for date, signal in rate_signals.items()}))
         momentum_targets = {}
         for row in cycles.itertuples():
-            value = momentum_signal(returns, row.decision_date)
-            momentum_targets[row.decision_date] = {"prediction": value, "target": int(value > 0)}
+            window = historical_return_window(returns, row.decision_date, 20)
+            value = float(window.values.sum()) if window.valid else 0.0
+            momentum_targets[row.decision_date] = {
+                "prediction": value,
+                "target": int(value > 0),
+                "feature_max_available_date": window.input_max_source_date,
+            }
+            momentum_input_records.append({
+                "split": split,
+                "decision_date": row.decision_date,
+                "entry_date": row.entry_date,
+                "exit_date": row.exit_date,
+                "mom_window_start": window.start_date,
+                "mom_window_end": window.end_date,
+                "mom_observation_count": window.observation_count,
+                "mom_expected_count": 20,
+                "mom_window_valid": window.valid,
+                "mom_invalid_reason": window.invalid_reason,
+                "mom_input_max_source_date": window.input_max_source_date,
+                "prediction": value,
+                "target": int(value > 0),
+            })
         strategies.append(("MOM", momentum_targets))
         strategies.append(("BH", {date: {"prediction": np.nan, "target": 1} for date in cycles["decision_date"]}))
         strategies.append(("CASH", {}))
@@ -211,4 +230,5 @@ def run_track_backtests(run_id: str) -> None:
     pd.concat(all_daily, ignore_index=True).to_parquet(run_directory / "backtest" / "daily_nav.parquet", index=False)
     pd.concat(all_orders, ignore_index=True).to_parquet(run_directory / "backtest" / "orders.parquet", index=False)
     pd.concat(all_cycles, ignore_index=True).to_parquet(run_directory / "backtest" / "cycle_returns.parquet", index=False)
+    pd.DataFrame(momentum_input_records).to_parquet(run_directory / "backtest" / "momentum_inputs.parquet", index=False)
     pd.DataFrame(failures).to_csv(run_directory / "backtest" / "failures.csv", index=False)

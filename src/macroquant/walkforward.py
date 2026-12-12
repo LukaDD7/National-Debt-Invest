@@ -154,11 +154,19 @@ def process_prediction_task(
         return [], [{"fold": year, "target": target, "horizon": horizon, "model": "ALL", "status": "failed", "error": "No models have valid state inputs"}]
     diagnostics = []
     predictions = []
-    base_complete = data["feature_valid"].fillna(False) & data["eligible"].fillna(False)
+    input_complete = data["feature_valid"].fillna(False)
     for model_id in model_ids:
         required = common_required_columns([model_id])
-        complete = base_complete & data[required].notna().all(axis=1) if required else base_complete
-        train = data[complete & (data["decision_date"] >= pd.Timestamp("2007-01-01")) & (data["decision_date"] <= cutoff) & (data["label_available_date"] <= cutoff) & (data["exit_date"] <= cutoff)].copy()
+        complete = input_complete & data[required].notna().all(axis=1) if required else input_complete
+        train = data[
+            complete
+            & data["eligible"].fillna(False)
+            & data["label_value"].notna()
+            & (data["decision_date"] >= pd.Timestamp("2007-01-01"))
+            & (data["decision_date"] <= cutoff)
+            & (data["label_available_date"] <= cutoff)
+            & (data["exit_date"] <= cutoff)
+        ].copy()
         evaluate = data[complete & (data["decision_date"].dt.year == year) & (data["exit_date"].dt.year == year)].copy()
         if train.empty or evaluate.empty:
             diagnostics.append({"fold": year, "target": target, "horizon": horizon, "model": model_id, "status": "failed", "error": f"Empty train/evaluate: {len(train)}/{len(evaluate)}"})
@@ -185,15 +193,24 @@ def process_prediction_task(
                     "entry_date": evaluate["entry_date"].to_numpy(), "exit_date": evaluate["exit_date"].to_numpy(),
                     "label_available_date": evaluate["label_available_date"].to_numpy(),
                     "prediction": values, "actual": evaluate["label_value"].to_numpy(), "valid": True,
+                    "evaluation_eligible": (evaluate["eligible"].fillna(False) & evaluate["label_value"].notna()).to_numpy(),
                     "artifact_hash": artifact_hash, "expert_fallbacks": model.expert_fallbacks,
                 })
+                for column in [
+                    "macro_input_max_available_date", "etf_input_max_source_date", "hmm_input_max_available_date",
+                    "tlt_ret5_window_start", "tlt_ret5_window_end", "tlt_ret5_observation_count",
+                    "tlt_vol20_window_start", "tlt_vol20_window_end", "tlt_vol20_observation_count",
+                ]:
+                    if column in evaluate:
+                        frame[column] = evaluate[column].to_numpy()
                 state_probability_columns = [column for column in evaluate if column.startswith(("hmm_", "gmm_")) and "_p_s" in column]
                 frame["state_probs"] = [json.dumps({column: float(row[column]) for column in state_probability_columns if pd.notna(row[column])}, sort_keys=True) for _, row in evaluate.iterrows()]
                 predictions.append(frame)
+                scored = np.isfinite(values) & evaluate["label_value"].notna().to_numpy()
                 diagnostics.append({
                     "fold": year, "target": target, "horizon": horizon, "model": model_id, "parameter": parameter,
-                    "status": "success", "n_train": len(train), "n_evaluate": len(evaluate),
-                    "mse": float(np.mean((values - evaluate["label_value"].to_numpy()) ** 2)),
+                    "status": "success", "n_train": len(train), "n_evaluate": len(evaluate), "n_scored": int(scored.sum()),
+                    "mse": float(np.mean((values[scored] - evaluate["label_value"].to_numpy()[scored]) ** 2)) if scored.any() else np.nan,
                     "elapsed_seconds": time.monotonic() - started, "expert_fallbacks": model.expert_fallbacks,
                 })
             except Exception as exc:
@@ -206,7 +223,10 @@ def process_prediction_task(
 
 
 def choose_frozen_parameters(candidates: pd.DataFrame) -> tuple[dict[str, Any], pd.DataFrame]:
-    valid = candidates[candidates["valid"] & candidates["parameter"].notna() | (candidates["valid"] & candidates["model"].isin(["M0", "M1"]))].copy()
+    valid = candidates[candidates["valid"] & (candidates["parameter"].notna() | candidates["model"].isin(["M0", "M1"]))].copy()
+    valid = valid[valid["prediction"].notna() & valid["actual"].notna()].copy()
+    if "evaluation_eligible" in valid:
+        valid = valid[valid["evaluation_eligible"].fillna(False)].copy()
     valid["squared_error"] = (valid["prediction"] - valid["actual"]) ** 2
     grouped = valid.groupby(["target", "horizon", "model", "parameter"], dropna=False).agg(n=("squared_error", "size"), validation_mse=("squared_error", "mean")).reset_index()
     selection: dict[str, Any] = {}
@@ -255,7 +275,7 @@ def git_commit() -> str:
 def finalize_no_prediction_run(run_id: str, started: float, states: list[dict[str, Any]], diagnostics: list[dict[str, Any]]) -> str:
     run_directory = ROOT / "runs" / run_id
     candidates = pd.DataFrame(columns=["fold", "split", "model", "target", "horizon", "parameter", "decision_date", "prediction", "actual", "valid"])
-    predictions = pd.DataFrame(columns=["fold", "split", "model", "target", "horizon", "parameter", "decision_date", "feature_max_available_date", "entry_date", "exit_date", "label_available_date", "prediction", "actual", "valid", "artifact_hash", "track"])
+    predictions = pd.DataFrame(columns=["fold", "split", "model", "target", "horizon", "parameter", "decision_date", "feature_max_available_date", "entry_date", "exit_date", "label_available_date", "prediction", "actual", "valid", "evaluation_eligible", "artifact_hash", "track"])
     for column in ["decision_date", "feature_max_available_date", "entry_date", "exit_date", "label_available_date"]:
         predictions[column] = pd.to_datetime(predictions[column])
     candidate_path = run_directory / "predictions" / "validation_candidates.parquet"

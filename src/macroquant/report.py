@@ -187,7 +187,7 @@ def research_status(run_id: str) -> dict[str, str]:
         m8 = trades[(trades["split"] == "historical_oos") & (trades["model"] == "M8") & (trades["cost_bp"] == 5) & (~trades["cash_opportunity_cost"])]
         pairs = pd.read_csv(paired_trade_path)
         pairs = pairs.reindex(columns=["split", "candidate", "baseline", "effect", "ci_lower"])
-        pairs = pairs[(pairs["split"] == "historical_oos") & (pairs["candidate"] == "M8")]
+        pairs = pairs[(pairs["split"] == "historical_oos") & (pairs["candidate"] == "M8") & pairs["baseline"].isin(["M4", "M7"])]
         main = pairs[pairs["baseline"] == "M4"]
         tradable = bool(len(m8) and m8.iloc[0]["total_return"] > 0 and len(pairs) == 2 and (pairs["effect"] > 0).all() and len(main) and main.iloc[0]["ci_lower"] > 0)
     status["TRADABLE_CANDIDATE"] = "SUPPORTED_PAPER_ONLY" if tradable else "NOT_ESTABLISHED"

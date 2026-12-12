@@ -99,3 +99,14 @@ def test_secret_scan_reports_matching_text_file(tmp_path, monkeypatch):
     monkeypatch.setattr("macroquant.audit.ROOT", tmp_path)
     monkeypatch.setenv("FRED_API_KEY", "unit-test-secret")
     assert find_secret_leaks("proxy_test") == ["src/leak.py"]
+
+
+def test_secret_scan_detects_unredacted_url_without_environment(tmp_path, monkeypatch):
+    (tmp_path / "data" / "manifests").mkdir(parents=True)
+    path = tmp_path / "data" / "manifests" / "sources.jsonl"
+    path.write_text("https://example.test/?api_key=unit-test-secret\n")
+    monkeypatch.setattr("macroquant.audit.ROOT", tmp_path)
+    monkeypatch.delenv("FRED_API_KEY", raising=False)
+    assert find_secret_leaks("proxy_test") == ["data/manifests/sources.jsonl"]
+    path.write_text("https://example.test/?api_key=[REDACTED]\n")
+    assert find_secret_leaks("proxy_test") == []

@@ -42,17 +42,33 @@ def forecast_metrics(predictions: pd.DataFrame, labels: pd.DataFrame) -> pd.Data
             else:
                 eligible = labels[(labels["target"] == target) & (labels["horizon"] == horizon) & labels["eligible"] & (labels["decision_date"].dt.year == int(period)) & (labels["exit_date"].dt.year == int(period))]
             denominator = eligible["decision_date"].nunique()
+            input_labels = labels[(labels["target"] == target) & (labels["horizon"] == horizon) & labels["decision_date"].dt.year.isin(period_frame["decision_date"].dt.year.unique())]
+            if period != "ALL":
+                input_labels = input_labels[input_labels["decision_date"].dt.year == int(period)]
+            input_labels = input_labels[input_labels["decision_date"].dt.year == input_labels["exit_date"].dt.year]
+            input_denominator = input_labels["decision_date"].nunique()
             m1 = period_frame[period_frame["model"] == "M1"].set_index("decision_date")["prediction"]
             for model, model_frame in period_frame.groupby("model"):
                 model_frame = model_frame.drop_duplicates("decision_date").set_index("decision_date")
                 common = model_frame.index.intersection(m1.index)
                 aligned = model_frame.loc[common]
                 baseline = m1.loc[common]
+                scorable = aligned["actual"].notna() & aligned["prediction"].notna() & baseline.notna()
+                aligned = aligned[scorable]
+                baseline = baseline[scorable]
+                common = aligned.index
+                coverage_fields = {
+                    "n_predictions": len(model_frame),
+                    "prediction_coverage": model_frame.index.nunique() / input_denominator if input_denominator else np.nan,
+                }
+                if not len(period_frame[period_frame["model"] == "M1"]):
+                    records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, "n": 0, "coverage": 0.0, **coverage_fields, "status": "MISSING_M1_BASELINE"})
+                    continue
                 if not len(common):
-                    records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, "n": 0, "coverage": 0.0, "status": "MISSING_M1_BASELINE"})
+                    records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, "n": 0, "coverage": 0.0, **coverage_fields, "status": "NO_MATURED_PAIRED_LABELS"})
                     continue
                 stats = forecast_statistics(aligned, baseline, denominator)
-                records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, **stats})
+                records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, **coverage_fields, **stats, "status": "OK"})
     return pd.DataFrame(records)
 
 
@@ -98,12 +114,12 @@ def moving_block_bootstrap(values: np.ndarray, dates: pd.Series, n_resamples: in
 
 def paired_forecast_tests(predictions: pd.DataFrame) -> pd.DataFrame:
     config = load_config()
-    comparisons = [("M8", "M4"), ("M8", "M7"), ("M4", "M3"), ("M10", "M9")]
+    comparisons = [("M4", "M3"), ("M6", "M4"), ("M8", "M4"), ("M8", "M7"), ("M12", "M8"), ("M10", "M9")]
     records = []
     for (split, target, horizon), frame in predictions.groupby(["split", "target", "horizon"]):
         for candidate, baseline in comparisons:
-            left = frame[frame["model"] == candidate].set_index("decision_date")
-            right = frame[frame["model"] == baseline].set_index("decision_date")
+            left = frame[(frame["model"] == candidate) & frame["actual"].notna() & frame["prediction"].notna()].set_index("decision_date")
+            right = frame[(frame["model"] == baseline) & frame["actual"].notna() & frame["prediction"].notna()].set_index("decision_date")
             common = left.index.intersection(right.index)
             if not len(common):
                 records.append({"split": split, "target": target, "horizon": horizon, "candidate": candidate, "baseline": baseline, "status": "INCOMPLETE"})
@@ -127,7 +143,7 @@ def paired_forecast_tests(predictions: pd.DataFrame) -> pd.DataFrame:
 
 def state_forecast_metrics(predictions: pd.DataFrame) -> pd.DataFrame:
     records = []
-    main = predictions[predictions["state_probs"].notna()].copy()
+    main = predictions[predictions["state_probs"].notna() & predictions["actual"].notna() & predictions["prediction"].notna()].copy()
     for (split, target, horizon, model), frame in main.groupby(["split", "target", "horizon", "model"]):
         m1_all = main[(main["split"] == split) & (main["target"] == target) & (main["horizon"] == horizon) & (main["model"] == "M1")].set_index("decision_date")["prediction"]
         probabilities = frame["state_probs"].map(json.loads).map(lambda values: {key: value for key, value in values.items() if key.startswith("hmm_p_s")})
@@ -139,6 +155,11 @@ def state_forecast_metrics(predictions: pd.DataFrame) -> pd.DataFrame:
                 continue
             baseline = frame.loc[rows.index].copy()
             baseline["prediction"] = m1_all.reindex(rows["decision_date"]).to_numpy()
+            scorable = baseline["prediction"].notna()
+            rows = rows[scorable]
+            baseline = baseline[scorable]
+            if rows.empty:
+                continue
             stats = forecast_statistics(rows, baseline["prediction"], len(rows))
             records.append({"split": split, "target": target, "horizon": horizon, "model": model, "map_state": group, **stats})
     return pd.DataFrame(records)
@@ -194,7 +215,7 @@ def trade_metrics(daily: pd.DataFrame, orders: pd.DataFrame, cycles: pd.DataFram
         records.append({"split": split, "model": model, "cost_bp": cost_bp, "cash_opportunity_cost": cash, **stats})
     for split in daily["split"].unique():
         subset = daily[(daily["split"] == split) & (daily["cost_bp"] == config["cost_bp"]) & (~daily["cash_opportunity_cost"])]
-        for candidate, baseline in [("M8", "M4"), ("M8", "M7")]:
+        for candidate, baseline in [("M4", "M3"), ("M6", "M4"), ("M8", "M4"), ("M8", "M7"), ("M12", "M8"), ("M10", "M9")]:
             left = subset[subset["model"] == candidate].set_index("date")["daily_return"]
             right = subset[subset["model"] == baseline].set_index("date")["daily_return"]
             common = left.index.intersection(right.index)

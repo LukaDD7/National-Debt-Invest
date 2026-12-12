@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -93,6 +94,59 @@ def etf_structural_anomalies(frame: pd.DataFrame, ticker: str) -> pd.DataFrame:
         for date in frame.index[mask.fillna(False)]:
             records.append({"ticker": ticker, "date": date, "reason": reason})
     return pd.DataFrame(records, columns=["ticker", "date", "reason"])
+
+
+@dataclass(frozen=True)
+class HistoricalReturnWindow:
+    values: pd.Series
+    expected_dates: pd.DatetimeIndex
+    valid: bool
+    invalid_reason: str | None
+
+    @property
+    def start_date(self) -> pd.Timestamp:
+        return self.expected_dates[0] if len(self.expected_dates) else pd.NaT
+
+    @property
+    def end_date(self) -> pd.Timestamp:
+        return self.expected_dates[-1] if len(self.expected_dates) else pd.NaT
+
+    @property
+    def observation_count(self) -> int:
+        return int(self.values.notna().sum())
+
+    @property
+    def input_max_source_date(self) -> pd.Timestamp:
+        observed = self.values.index[self.values.notna()]
+        return observed.max() if len(observed) else pd.NaT
+
+
+def historical_return_window(
+    returns: pd.DataFrame,
+    decision_date: pd.Timestamp,
+    window: int,
+    sessions: pd.DatetimeIndex | None = None,
+) -> HistoricalReturnWindow:
+    decision_date = pd.Timestamp(decision_date)
+    sessions = nyse_sessions() if sessions is None else pd.DatetimeIndex(sessions)
+    empty = pd.Series(dtype=float, name="close_log_return")
+    if window < 1 or decision_date not in sessions:
+        return HistoricalReturnWindow(empty, pd.DatetimeIndex([]), False, "invalid_decision_or_window")
+    position = sessions.get_loc(decision_date)
+    if not isinstance(position, (int, np.integer)):
+        raise ValueError("Decision sessions must be unique")
+    if position < window - 1:
+        return HistoricalReturnWindow(empty, pd.DatetimeIndex([]), False, "insufficient_session_history")
+    expected_dates = sessions[position - window + 1:position + 1]
+    values = returns["close_log_return"].reindex(expected_dates)
+    valid = (
+        len(values) == window
+        and values.index.max() == decision_date
+        and bool((values.index <= decision_date).all())
+        and bool(values.notna().all())
+    )
+    reason = None if valid else "missing_return_observations"
+    return HistoricalReturnWindow(values, expected_dates, valid, reason)
 
 
 def etf_return_table(frame: pd.DataFrame) -> pd.DataFrame:

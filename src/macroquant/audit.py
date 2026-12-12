@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from .backtest import cycles_for_split, simulate_strategy
+from .calendar import nyse_sessions
 from .download import ROOT, active_manifest, atomic_json, load_config, sha256_bytes, sha256_file, source_track, track_from_run
 from .models import common_required_columns
 from .pipeline import load_prepared
@@ -124,6 +126,169 @@ def reproduce_small_fold(run_id: str, fold: int = 2017, model_id: str = "M8") ->
     return {"fold": fold, "model": model_id, "n_predictions": len(predictions[0]), "max_prediction_difference": prediction_error, "max_nav_difference": nav_error}
 
 
+def verify_etf_date_windows(run_id: str) -> dict[str, int | str]:
+    from .quality import etf_return_table, historical_return_window
+    track = track_from_run(run_id)
+    _, _, features, _ = load_prepared(track)
+    from .availability import load_raw_frames
+    _, yahoo = load_raw_frames(source_track(track))
+    returns = etf_return_table(yahoo["tlt"])
+    mismatches = 0
+    availability_errors = 0
+    component_errors = 0
+    for row in features.itertuples():
+        for name, width in [("tlt_ret5", 5), ("tlt_vol20", 20)]:
+            window = historical_return_window(returns, row.decision_date, width)
+            observed = getattr(row, f"{name}_observation_count")
+            valid = getattr(row, f"{name}_window_valid")
+            if (
+                getattr(row, f"{name}_window_start") != window.start_date
+                or getattr(row, f"{name}_window_end") != window.end_date
+                or observed != window.observation_count
+                or bool(valid) != window.valid
+                or (window.valid and not np.isclose(getattr(row, name), window.values.sum() if width == 5 else window.values.std(ddof=1), rtol=0, atol=1e-14))
+            ):
+                mismatches += 1
+        dates = [row.macro_input_max_available_date, row.etf_input_max_source_date, row.hmm_input_max_available_date, row.feature_max_available_date]
+        availability_errors += int(any(pd.notna(date) and date > row.decision_date for date in dates))
+        components = [date for date in dates[:2] if pd.notna(date)]
+        expected_max = max(components) if components else pd.NaT
+        if (pd.isna(expected_max) != pd.isna(row.feature_max_available_date)) or (pd.notna(expected_max) and expected_max != row.feature_max_available_date):
+            component_errors += 1
+    result = {
+        "run_id": run_id,
+        "feature_rows": len(features),
+        "window_mismatches": mismatches,
+        "availability_date_errors": availability_errors,
+        "component_max_errors": component_errors,
+    }
+    if mismatches or availability_errors or component_errors:
+        raise AssertionError(f"ETF dated-window audit failed: {result}")
+    return result
+
+
+def verify_etf_future_invariance(run_id: str, decision: pd.Timestamp = pd.Timestamp("2017-01-03")) -> dict[str, float | int | str]:
+    import joblib
+    from .backtest import momentum_signal
+    from .features import build_decision_features
+    from .quality import etf_return_table
+    track = track_from_run(run_id)
+    _, stream, features, _ = load_prepared(track)
+    from .availability import load_raw_frames
+    _, yahoo = load_raw_frames(source_track(track))
+    changed = yahoo["tlt"].copy()
+    changed.loc[changed.index > decision, ["Open", "High", "Low", "Close", "Adj Close"]] = 1e12
+    original_features = build_decision_features(stream, yahoo["tlt"])
+    changed_features = build_decision_features(stream, changed)
+    past = original_features["decision_date"] <= decision
+    columns = ["tlt_ret5", "tlt_vol20"] + list(common_required_columns(["M4"]))
+    pd.testing.assert_frame_equal(original_features.loc[past, columns].reset_index(drop=True), changed_features.loc[past, columns].reset_index(drop=True), check_exact=True)
+    artifact = ROOT / "runs" / run_id / "models" / f"fold_{decision.year}_tlt_h5_M4.joblib"
+    model = joblib.load(artifact)
+    required = common_required_columns(["M4"])
+    valid = past & original_features["feature_valid"] & original_features[required].notna().all(axis=1)
+    prediction_error = float(np.max(np.abs(model.predict(original_features.loc[valid]) - model.predict(changed_features.loc[valid])))) if valid.any() else 0.0
+    original_returns = etf_return_table(yahoo["tlt"])
+    changed_returns = etf_return_table(changed)
+    momentum_dates = original_features.loc[past, "decision_date"]
+    momentum_error = max(float(abs(momentum_signal(original_returns, date) - momentum_signal(changed_returns, date))) for date in momentum_dates)
+    prefix_features = build_decision_features(stream, yahoo["tlt"].loc[:decision])
+    current = original_features["decision_date"] == decision
+    prefix_current = prefix_features["decision_date"] == decision
+    pd.testing.assert_frame_equal(original_features.loc[current, columns].reset_index(drop=True), prefix_features.loc[prefix_current, columns].reset_index(drop=True), check_exact=True)
+    if prediction_error > 1e-12 or momentum_error > 1e-12:
+        raise AssertionError(f"ETF future mutation changed past outputs: {prediction_error}, {momentum_error}")
+    return {
+        "run_id": run_id,
+        "decision_date": str(decision.date()),
+        "past_feature_rows": int(past.sum()),
+        "fixed_model_predictions": int(valid.sum()),
+        "momentum_dates": len(momentum_dates),
+        "max_fixed_model_prediction_change": prediction_error,
+        "max_momentum_change": momentum_error,
+        "prefix_equivalence": "PASS",
+    }
+
+
+def verify_momentum_independently(run_id: str) -> dict[str, object]:
+    from .availability import load_raw_frames
+    track = track_from_run(run_id)
+    _, yahoo = load_raw_frames(source_track(track))
+    raw = yahoo["tlt"]
+    distribution = raw["Dividends"].fillna(0) + raw.get("Capital Gains", 0)
+    close_log_returns = np.log((raw["Close"] + distribution) / raw["Close"].shift(1))
+    open_gross_returns = (raw["Open"] + distribution) / raw["Open"].shift(1)
+    sessions = nyse_sessions()
+    inputs = pd.read_parquet(ROOT / "runs" / run_id / "backtest" / "momentum_inputs.parquet")
+    daily = pd.read_parquet(ROOT / "runs" / run_id / "backtest" / "daily_nav.parquet")
+    orders = pd.read_parquet(ROOT / "runs" / run_id / "backtest" / "orders.parquet")
+    results = []
+    for split, split_inputs in inputs.groupby("split"):
+        independent_targets: dict[pd.Timestamp, int] = {}
+        max_signal_error = 0.0
+        audit_mismatches = 0
+        for row in split_inputs.itertuples():
+            position = sessions.get_loc(row.decision_date)
+            expected = sessions[position - 19:position + 1]
+            window = close_log_returns.reindex(expected)
+            valid = len(window) == 20 and window.notna().all() and window.index.max() == row.decision_date
+            signal = float(window.sum()) if valid else 0.0
+            independent_targets[row.decision_date] = int(signal > 0)
+            max_signal_error = max(max_signal_error, abs(signal - float(row.prediction)))
+            audit_mismatches += int(
+                row.mom_window_start != expected[0]
+                or row.mom_window_end != expected[-1]
+                or row.mom_observation_count != int(window.notna().sum())
+                or bool(row.mom_window_valid) != valid
+            )
+        selected = daily[(daily["split"] == split) & (daily["model"] == "MOM") & (daily["cost_bp"] == 5) & (~daily["cash_opportunity_cost"])].sort_values("date")
+        entry_targets = {row.entry_date: independent_targets[row.decision_date] for row in split_inputs.itertuples()}
+        final_exit = split_inputs["exit_date"].max()
+        nav = load_config()["initial_capital"]
+        position = 0
+        independent_nav = []
+        independent_trade_count = 0
+        for date in selected["date"]:
+            if position:
+                gross = open_gross_returns.reindex([date]).iloc[0]
+                if not np.isfinite(gross):
+                    raise ValueError(f"Independent MOM missing raw open return on {date}")
+                nav *= float(gross)
+            target = entry_targets.get(date, position)
+            if date == final_exit:
+                target = 0
+            if target != position:
+                nav = nav / 1.0005 if target else nav * 0.9995
+                independent_trade_count += 1
+            position = target
+            independent_nav.append(nav)
+        max_nav_error = float(np.max(np.abs(selected["posttrade_nav"].to_numpy() - np.asarray(independent_nav))))
+        production_orders = orders[(orders["split"] == split) & (orders["model"] == "MOM") & (orders["cost_bp"] == 5) & (~orders["cash_opportunity_cost"])]
+        production_trade_count = int((production_orders["position_before"] != production_orders["position_after"]).sum())
+        results.append({
+            "split": split,
+            "decisions": len(split_inputs),
+            "nav_days": len(selected),
+            "max_signal_absolute_error": max_signal_error,
+            "window_audit_mismatches": audit_mismatches,
+            "max_nav_absolute_error": max_nav_error,
+            "independent_trade_count": independent_trade_count,
+            "production_trade_count": production_trade_count,
+            "status": "PASS" if max_signal_error <= 1e-12 and max_nav_error <= 1e-7 and not audit_mismatches and independent_trade_count == production_trade_count else "FAIL",
+        })
+    result: dict[str, object] = {
+        "run_id": run_id,
+        "method": "Independent raw Close/Open/distribution returns, date-reindexed signals, independently generated targets and NAV; production positions were not inputs",
+        "tolerance_nav_absolute": 1e-7,
+        "splits": results,
+        "status": "PASS" if all(row["status"] == "PASS" for row in results) else "FAIL",
+    }
+    atomic_json(ROOT / "runs" / run_id / "logs" / "mom_independent_reconstruction.json", result)
+    if result["status"] != "PASS":
+        raise AssertionError(f"Independent MOM reconstruction failed: {result}")
+    return result
+
+
 ALFRED_BLOCKING_STATUSES = {"MISMATCH", "MISSING_INITIAL_WITHIN_ALLOWED_DELAY", "UNEXPECTED_INITIAL"}
 
 
@@ -203,14 +368,17 @@ def verify_nav_ledger(run_id: str, model: str = "M8") -> dict[str, float | int |
 
 def find_secret_leaks(run_id: str) -> list[str]:
     secret = os.environ.get("FRED_API_KEY")
-    if not secret:
-        return []
+    unsafe_key_patterns = [
+        re.compile(r"api_key=(?!\[REDACTED\]|\(\?!)[^&\s\"]+", re.IGNORECASE),
+        re.compile(r"[\"']api_key[\"']\s*:\s*[\"'](?!\[REDACTED\]|\(\?!)", re.IGNORECASE),
+    ]
     leaks = []
     for base in [ROOT / "src", ROOT / "config", ROOT / "reports", ROOT / "runs" / run_id / "logs", ROOT / "data" / "manifests"]:
         for path in base.rglob("*"):
             if path.is_file() and path.suffix in {".py", ".yaml", ".json", ".jsonl", ".md", ".txt", ".log", ".csv"}:
                 try:
-                    if secret in path.read_text(errors="ignore"):
+                    text = path.read_text(errors="ignore")
+                    if (secret and secret in text) or any(pattern.search(text) for pattern in unsafe_key_patterns):
                         leaks.append(str(path.relative_to(ROOT)))
                 except OSError:
                     pass
@@ -241,7 +409,7 @@ def audit_no_prediction_run(run_id: str, raw_hashes: list[dict[str, object]]) ->
     leaks = find_secret_leaks(run_id)
     if leaks:
         raise AssertionError(f"Credential leaks: {leaks}")
-    results: dict[str, object] = {"run_id": run_id, "status": "PASS", "experimental_outcome": "NO_VALID_SAMPLES", "raw_hashes": raw_hashes, "checks": checks, "secret_leaks": leaks}
+    results: dict[str, object] = {"run_id": run_id, "status": "PASS", "experimental_outcome": "NO_VALID_SAMPLES", "raw_hashes": raw_hashes, "checks": checks, "secret_leaks": leaks, "etf_date_windows": verify_etf_date_windows(run_id)}
     atomic_json(run_directory / "logs" / "independent_audit.json", results)
     lines = ["# 独立端到端审计", "", f"- run_id: `{run_id}`", f"- 复核命令：`python -c \"from macroquant.audit import independent_audit; independent_audit('{run_id}')\"`", "- 实验结局：NO_VALID_SAMPLES；没有预测、回测或显著性结论", "- 原始文件哈希、零有效特征、零预测、空冻结选择及全部失败诊断：通过"]
     (run_directory / "logs" / "independent_audit.md").write_text("\n".join(lines) + "\n")
@@ -313,6 +481,9 @@ def independent_audit(run_id: str, reproduce: bool = True) -> dict[str, object]:
         "alfred_verification_errors": alfred_verification_errors,
         "audit_model": audit_model, "main_hmm_audit_fold": hmm_fold,
         "nav_ledger": verify_nav_ledger(run_id, audit_model),
+        "etf_date_windows": verify_etf_date_windows(run_id),
+        "etf_future_invariance": verify_etf_future_invariance(run_id),
+        "mom_independent_reconstruction": verify_momentum_independently(run_id),
         "real_filter": verify_real_filter(run_id, hmm_fold) if hmm_fold is not None else unavailable_hmm,
         "future_invariance": verify_future_invariance(run_id, hmm_fold) if hmm_fold is not None else {"status": "NOT_APPLICABLE_NO_VALID_MAIN_HMM"},
     }
@@ -326,7 +497,7 @@ def independent_audit(run_id: str, reproduce: bool = True) -> dict[str, object]:
         raise AssertionError(f"Credential leaks: {leaks}")
     results["status"] = "PASS"
     atomic_json(run_directory / "logs" / "independent_audit.json", results)
-    lines = ["# 独立端到端审计", "", f"- run_id: `{run_id}`", f"- 复核命令：`python -c \"from macroquant.audit import independent_audit; independent_audit('{run_id}', reproduce=True)\"`", "- 已登记原始文件 SHA-256：全部匹配", f"- 冻结清单、候选表哈希及 OOS 前冻结顺序：{frozen_hash_match and validation_hash_match and freeze_order_valid}", "- 可得日、共同观察日、训练标签成熟和预测日期边界：通过", f"- ALFRED 独立核验：{len(alfred_checks)} 项，失败 {alfred_verification_errors}", f"- 真实 HMM 前缀数：{results['real_filter']['prefixes_tested']}，最大误差：{results['real_filter']['max_prefix_error']}", f"- 未来扰动对过去概率最大影响：{results['future_invariance']['max_past_probability_change']}", f"- 独立逐日 NAV 重算：{results['nav_ledger']['days']} 日，最大绝对误差 {results['nav_ledger']['max_nav_absolute_error']}", f"- 仓位/NAV/秘密扫描：通过；泄漏文件数 {len(leaks)}"]
+    lines = ["# 独立端到端审计", "", f"- run_id: `{run_id}`", f"- 复核命令：`python -c \"from macroquant.audit import independent_audit; independent_audit('{run_id}', reproduce=True)\"`", "- 已登记原始文件 SHA-256：全部匹配", f"- 冻结清单、候选表哈希及 OOS 前冻结顺序：{frozen_hash_match and validation_hash_match and freeze_order_valid}", "- 可得日、共同观察日、训练标签成熟和预测日期边界：通过", f"- ALFRED 独立核验：{len(alfred_checks)} 项，失败 {alfred_verification_errors}", f"- 真实 HMM 前缀数：{results['real_filter']['prefixes_tested']}，最大误差：{results['real_filter']['max_prefix_error']}", f"- 未来扰动对过去概率最大影响：{results['future_invariance'].get('max_past_probability_change', 'NOT_APPLICABLE')}", f"- 独立逐日 NAV 重算：{results['nav_ledger']['days']} 日，最大绝对误差 {results['nav_ledger']['max_nav_absolute_error']}", f"- ETF 日期窗口、未来扰动、前缀等价：{results['etf_date_windows']['feature_rows']} 行通过", f"- 独立 MOM 原始行情重算：{results['mom_independent_reconstruction']['status']}", f"- 仓位/NAV/秘密扫描：通过；泄漏文件数 {len(leaks)}"]
     if reproduce:
         lines.append(f"- 真实小折两次训练：预测最大差 {results['reproducibility']['max_prediction_difference']}，NAV 最大差 {results['reproducibility']['max_nav_difference']}")
     lines.append(f"- 独立逐日 NAV 重算模型：{audit_model}；M8 缺失时不推定其收益或预测通过")
