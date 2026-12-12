@@ -35,6 +35,7 @@ python -m macroquant.cli run --track proxy_lag10
 export FRED_API_KEY='你的免费 FRED key'
 python -m macroquant.cli download --track pit
 # 若五点核验证明 output_type=4 漏掉有效初次值，按说明书第3.1节执行既定回退：
+# output_type=1 保持完整实时区间分页；仅在 vintage 数量超限时按观察年份分片，不按实时年份切片。
 python -m macroquant.cli download --track pit --output1-fallback
 python -m macroquant.cli prepare --track pit
 python -m macroquant.cli audit --track pit

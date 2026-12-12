@@ -502,7 +502,7 @@ def generate_data_audit_report() -> None:
 
 {markdown_table(downloads)}
 
-失败记录包含无 ALFRED 存档年份和网络失败，均保留；`sources.jsonl` 保存脱敏 URL、参数、UTC 抓取时间、原始路径与 SHA-256。Track A 使用 2005-01-01 至 2026-12-11 当前快照及固定延迟；Track B 先取 output_type=4，五点核验发现有效初次值缺失后按说明书既定回退到同序列 output_type=1 全实时区间并取最早非缺失版本，再用五个分散日期的独立 output_type=1 查询核验。超过 vintage 限制时仅按实时年份分片。
+失败记录包含无 ALFRED 存档年份和网络失败，均保留；`sources.jsonl` 保存脱敏 URL、参数、UTC 抓取时间、原始路径与 SHA-256。Track A 使用 2005-01-01 至 2026-12-11 当前快照及固定延迟；Track B 先取 output_type=4，五点核验发现有效初次值缺失后按说明书既定回退到同序列 output_type=1 全实时区间并取最早非缺失版本，再用五个分散日期的独立 output_type=1 查询核验。完整实时区间优先分页；只有 vintage 数量超限时按观察年份分片。实时年份分片曾漏掉有效初次值，该批原始快照保留为失败证据，不进入训练。
 
 ## A/B 同日值与可得性差异
 
@@ -560,6 +560,7 @@ def write_deviations() -> None:
 - 10 交易日延迟至少对应 14 自然日，与既定 10 自然日最大观察年龄相交为空；该补充实验标为 NO_VALID_SAMPLES，不放宽规则。
 - ALFRED 双方无早期存档标为 BOTH_MISSING；主 output_type=4 不含且独立查询显示超过 14 自然日的历史回填标为 BACKFILL_NOT_IN_OUTPUT4_EXCLUDED_OVER_14D。允许延迟内缺失或不一致仍失败。
 - output_type=4 漏掉 DEXUSEU 2010-01-15 的有效7日初次存档。按说明书既定回退，核心序列统一使用同序列 output_type=1 全实时区间并取最早非缺失版本；原始4号输出及失败核验保留，不换数据源或样本。
+- output_type=1 实时年份分片经独立原始页复核漏掉 DEXUSEU 2010-01-22 初次值，该批快照只作失败证据，不进入训练。改为全实时区间分页；只有 vintage 数量超限时按观察年份分片，实时区间保持完整。
 """
     (ROOT / "reports").mkdir(exist_ok=True)
     (ROOT / "reports" / "deviations.md").write_text(text)

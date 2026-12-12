@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 import requests
 
-from macroquant.download import PublicHttpClient, api_get_pages, api_get_realtime_years, download_pit_series, sanitize, save_raw, sha256_bytes, write_active
+from macroquant.download import PublicHttpClient, api_get_observation_years, api_get_pages, api_get_realtime_years, download_pit_series, sanitize, save_raw, sha256_bytes, write_active
 
 
 class Response:
@@ -90,19 +90,39 @@ def test_contract_output1_full_realtime_fallback(tmp_path, monkeypatch):
     monkeypatch.setenv("FRED_API_KEY", "unit-test-key")
     monkeypatch.setattr(PublicHttpClient, "get", lambda self, *args, **kwargs: Response(payload={"seriess": []}))
     observation = {"date": "2010-01-15", "value": "1.4376", "realtime_start": "2010-01-22", "realtime_end": "2010-12-31"}
-    captured = {}
+    calls = []
 
-    def years(series_id, params, directory):
-        captured.update(params)
+    def pages(series_id, params, directory):
+        calls.append(params.copy())
         return [observation], b"initial"
 
-    monkeypatch.setattr("macroquant.download.api_get_realtime_years", years)
-    monkeypatch.setattr("macroquant.download.api_get_pages", lambda *args: ([observation], b"verify"))
+    monkeypatch.setattr("macroquant.download.api_get_pages", pages)
     record = download_pit_series("TEST", {"role": "emission_alpha", "unit": "USD/EUR"}, "snapshot", output1_fallback=True)
-    assert captured["output_type"] == 1
+    assert calls[0]["output_type"] == 1
+    assert calls[0]["realtime_start"] == "1776-07-04"
+    assert calls[0]["realtime_end"] == "2026-12-11"
+    assert calls[0]["observation_start"] == "2005-01-01"
+    assert calls[0]["observation_end"] == "2026-12-11"
     assert record["request_params"]["output_type"] == 1
+    assert not record["request_params"]["realtime_partitioned_by_year_after_2000_vintage_limit"]
     assert record["observation_start"] == "2010-01-15"
     assert record["provider"].endswith("full realtime fallback")
+
+
+def test_output1_vintage_limit_partitions_observations_not_realtime(tmp_path, monkeypatch):
+    calls = []
+
+    def pages(series_id, params, directory):
+        calls.append(params.copy())
+        return [{"date": f"{params['observation_start'][:4]}-01-02", "value": "1"}], b"page"
+
+    monkeypatch.setattr("macroquant.download.api_get_pages", pages)
+    rows, _ = api_get_observation_years("TEST", {"realtime_start": "1776-07-04", "realtime_end": "2026-12-11"}, tmp_path)
+    assert len(rows) == 22
+    assert len(calls) == 22
+    assert all(call["realtime_start"] == "1776-07-04" and call["realtime_end"] == "2026-12-11" for call in calls)
+    assert calls[0]["observation_start"] == "2005-01-01"
+    assert calls[-1]["observation_end"] == "2026-12-11"
 
 
 def test_active_manifest_registers_auxiliary_hashes(tmp_path, monkeypatch):
