@@ -23,8 +23,8 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM
 
 ```bash
 python -m macroquant.cli download --track proxy
-python -m macroquant.cli audit --track proxy
 python -m macroquant.cli prepare --track proxy
+python -m macroquant.cli audit --track proxy
 python -m pytest -q
 python -m macroquant.cli run --track proxy
 python -m macroquant.cli prepare --track proxy_lag1
@@ -34,14 +34,16 @@ python -m macroquant.cli run --track proxy_lag10
 
 export FRED_API_KEY='你的免费 FRED key'
 python -m macroquant.cli download --track pit
-python -m macroquant.cli audit --track pit
+# 若五点核验证明 output_type=4 漏掉有效初次值，按说明书第3.1节执行既定回退：
+python -m macroquant.cli download --track pit --output1-fallback
 python -m macroquant.cli prepare --track pit
+python -m macroquant.cli audit --track pit
 python -m macroquant.cli run --track pit
 unset FRED_API_KEY
 python -m macroquant.cli report
 ```
 
-所有命令支持 `--config config/base.yaml`（只能使用冻结配置）。下载按原始文件和 manifest 断点续跑，不覆盖原始快照；`--refresh` 会建立新快照。任何阶段失败均返回非零退出码。Track A 的 5 日延迟不是严格发布时点证据；Track B 缺 key 或历史覆盖不足时，严格预测/交易结论为 `NOT_ESTABLISHED`。
+所有命令支持 `--config config/base.yaml`（只能使用冻结配置）。下载按原始文件和 manifest 断点续跑，不覆盖原始快照；`--refresh` 会建立新快照。工程异常返回非零退出码。Track A 的 5 日延迟不是严格发布时点证据；Track B 缺 key 或历史覆盖不足时，严格预测/交易结论为 `NOT_ESTABLISHED`。10 日延迟敏感性因既定 10 自然日观察年龄规则而没有有效样本时，以 `NO_VALID_SAMPLES` 正式结束并保留失败诊断，不生成预测或回测。
 
 ## 目录与结果
 

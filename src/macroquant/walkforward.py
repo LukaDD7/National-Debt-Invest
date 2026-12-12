@@ -252,6 +252,45 @@ def git_commit() -> str:
     return result.stdout.strip() if result.returncode == 0 else "UNCOMMITTED"
 
 
+def finalize_no_prediction_run(run_id: str, started: float, states: list[dict[str, Any]], diagnostics: list[dict[str, Any]]) -> str:
+    run_directory = ROOT / "runs" / run_id
+    candidates = pd.DataFrame(columns=["fold", "split", "model", "target", "horizon", "parameter", "decision_date", "prediction", "actual", "valid"])
+    predictions = pd.DataFrame(columns=["fold", "split", "model", "target", "horizon", "parameter", "decision_date", "feature_max_available_date", "entry_date", "exit_date", "label_available_date", "prediction", "actual", "valid", "artifact_hash", "track"])
+    for column in ["decision_date", "feature_max_available_date", "entry_date", "exit_date", "label_available_date"]:
+        predictions[column] = pd.to_datetime(predictions[column])
+    candidate_path = run_directory / "predictions" / "validation_candidates.parquet"
+    candidates.to_parquet(candidate_path, index=False)
+    track_from_run_id = run_id.rsplit("_", 1)[0]
+    predictions["track"] = track_from_run_id
+    predictions.to_parquet(run_directory / "predictions" / "predictions.parquet", index=False)
+    pd.DataFrame(states).to_csv(run_directory / "states" / "fit_summary.csv", index=False)
+    pd.DataFrame(diagnostics).to_csv(run_directory / "logs" / "model_diagnostics.csv", index=False)
+    frozen = {
+        "track": track_from_run_id, "created_at_utc": utc_now(),
+        "selection_rule": "minimum pooled 2014-2016 MSE; ties prefer stronger Ridge regularization or fewer trees",
+        "config_sha256": sha256_file(ROOT / "config" / "base.yaml"), "series_sha256": sha256_file(ROOT / "config" / "series.yaml"),
+        "validation_candidates_sha256": sha256_file(candidate_path), "git_commit": git_commit(), "selection": {},
+    }
+    frozen_path = run_directory / "predictions" / "model_selection.json"
+    atomic_json(frozen_path, frozen)
+    frozen_hash = sha256_file(frozen_path)
+    frozen_path.with_suffix(".sha256").write_text(frozen_hash + "\n")
+    print(f"FROZEN_SELECTION {frozen_hash}")
+    reason = "No valid 2014-2016 candidates under the frozen feature validity and label maturity rules"
+    atomic_json(run_directory / "execution_status.json", {"status": "NO_VALID_SAMPLES", "reason": reason, "prediction_count": 0})
+    atomic_json(run_directory / "run_metadata.json", {
+        "run_id": run_id, "track": track_from_run_id, "started": run_id, "completed_at_utc": utc_now(),
+        "elapsed_seconds": time.monotonic() - started, "python": sys.version, "platform": platform.platform(),
+        "machine": platform.machine(), "cpu_count": os.cpu_count(), "git_commit": git_commit(),
+        "config_sha256": sha256_file(ROOT / "config" / "base.yaml"),
+        "input_manifest_sha256": sha256_file(processed_directory(track_from_run_id) / "input_manifest.json"),
+        "predictions_sha256": sha256_file(run_directory / "predictions" / "predictions.parquet"),
+        "model_selection_sha256": frozen_hash, "execution_status": "NO_VALID_SAMPLES",
+    })
+    print(f"NO_VALID_SAMPLES {run_id}: {reason}")
+    return run_id
+
+
 def run_experiments(track: str) -> str:
     started = time.monotonic()
     run_id = f"{track}_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
@@ -290,6 +329,8 @@ def run_experiments(track: str) -> str:
                             all_candidates.extend(predictions)
                             all_diagnostics.extend(diagnostics)
                 pd.DataFrame(all_diagnostics).to_csv(directories["logs"] / "model_diagnostics.csv", index=False)
+            if not all_candidates:
+                return finalize_no_prediction_run(run_id, started, all_states, all_diagnostics)
             candidates = pd.concat(all_candidates, ignore_index=True)
             candidates_without_m12 = candidates[candidates["model"] != "M12"].copy()
             selection, _ = choose_frozen_parameters(candidates_without_m12)

@@ -20,6 +20,7 @@ def main() -> int:
         sub.add_argument("--track", choices=["proxy", "pit", "proxy_lag1", "proxy_lag10"], required=True)
         if command == "download":
             sub.add_argument("--refresh", action="store_true")
+            sub.add_argument("--output1-fallback", action="store_true")
     subparsers.add_parser("report")
     args = parser.parse_args()
     set_thread_limits()
@@ -29,7 +30,7 @@ def main() -> int:
         from .download import download_track
         if args.track not in {"proxy", "pit"}:
             raise ValueError("Lag sensitivity tracks reuse the Track A download")
-        download_track(args.track, refresh=args.refresh)
+        download_track(args.track, refresh=args.refresh, output1_fallback=args.output1_fallback)
     elif args.command == "prepare":
         from .pipeline import prepare_track
         outputs = prepare_track(args.track)
@@ -38,6 +39,11 @@ def main() -> int:
     elif args.command == "audit":
         from .pipeline import audit_track
         result = audit_track(args.track)
+        if args.track == "pit":
+            from .audit import write_alfred_verification_audit
+            verification = write_alfred_verification_audit()
+            if verification["mismatch_count"]:
+                raise RuntimeError(f"ALFRED initial-release verification failed: {verification['mismatch_count']} checks")
         print(result.groupby("series").size().to_string())
     elif args.command == "run":
         from .walkforward import run_experiments

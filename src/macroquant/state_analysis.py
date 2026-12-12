@@ -229,7 +229,23 @@ def monthly_macro_validation(run_id: str) -> pd.DataFrame:
     return result
 
 
+def record_absent_hmm_analysis(run_id: str) -> None:
+    run_directory = ROOT / "runs" / run_id
+    probabilities = pd.DataFrame(columns=["fold", "observation_date", "first_emitted_on", "sequence_id", "state_kind", *[f"p_s{k}" for k in range(4)]])
+    probabilities.to_parquet(run_directory / "states" / "state_probabilities.parquet", index=False)
+    for name in ["state_profiles", "state_uncertainty", "state_alignment"]:
+        pd.DataFrame().to_parquet(run_directory / "states" / f"{name}.parquet", index=False)
+    pd.DataFrame([{"status": "NO_VALID_MAIN_HMM", "n": 0}]).to_csv(run_directory / "metrics" / "conditional_transmission.csv", index=False)
+    pd.DataFrame([{"external_series": "ALL", "status": "NO_VALID_MAIN_HMM", "association_status": "INCONCLUSIVE", "n": 0}]).to_csv(run_directory / "metrics" / "state_tests.csv", index=False)
+    pd.DataFrame([{"external_series": "ALL", "status": "NO_VALID_MAIN_HMM", "association_status": "INCONCLUSIVE", "n": 0}]).to_csv(run_directory / "metrics" / "external_state_tests.csv", index=False)
+    pd.DataFrame([{"state": None, "hypothesis": "No valid main HMM; state association cannot be evaluated", "supporting_evidence": "", "contradicting_evidence": "All main HMM folds failed under the frozen validity rules", "n": 0, "effect": np.nan, "CI_lower": np.nan, "CI_upper": np.nan, "status": "INCONCLUSIVE"}]).to_csv(run_directory / "metrics" / "state_semantics.csv", index=False)
+
+
 def run_state_analysis(run_id: str) -> None:
+    fit_summary = pd.read_csv(ROOT / "runs" / run_id / "states" / "fit_summary.csv")
+    if not ((fit_summary["state_kind"] == "hmm") & (fit_summary["status"] == "success")).any():
+        record_absent_hmm_analysis(run_id)
+        return
     state_profiles(run_id)
     state_alignment(run_id)
     conditional_transmission(run_id)

@@ -11,8 +11,16 @@ from .backtest import cycles_for_split, simulate_strategy
 from .download import ROOT, active_manifest, atomic_json, load_config, sha256_bytes, sha256_file, source_track, track_from_run
 from .models import common_required_columns
 from .pipeline import load_prepared
-from .states import attach_probabilities, filter_stream, fit_state_bundle, forward_step
+from .states import attach_probabilities, diagonal_variances, filter_stream, fit_state_bundle, forward_step
 from .walkforward import process_prediction_task
+
+
+def successful_main_hmm_fold(run_id: str) -> int | None:
+    fit = pd.read_csv(ROOT / "runs" / run_id / "states" / "fit_summary.csv")
+    successful = sorted(int(fold) for fold in fit.loc[(fit["state_kind"] == "hmm") & (fit["status"] == "success"), "fold"].unique())
+    if not successful:
+        return None
+    return 2017 if 2017 in successful else successful[0]
 
 
 def verify_real_filter(run_id: str, fold: int = 2017) -> dict[str, float | int]:
@@ -46,7 +54,7 @@ def verify_real_filter(run_id: str, fold: int = 2017) -> dict[str, float | int]:
         X = bundle.scaler.transform(group[bundle.columns])
         previous = None
         for row in X:
-            previous, norm = forward_step(row, bundle.model.means_, bundle.model.covars_, bundle.model.startprob_, bundle.model.transmat_, previous)
+            previous, norm = forward_step(row, bundle.model.means_, diagonal_variances(bundle.model), bundle.model.startprob_, bundle.model.transmat_, previous)
             total_norm += norm
         score += bundle.model.score(X)
     likelihood_error = abs(total_norm - score)
@@ -77,18 +85,24 @@ def verify_future_invariance(run_id: str, fold: int = 2017) -> dict[str, float]:
     return {"max_past_probability_change": error}
 
 
-def reproduce_small_fold(run_id: str, fold: int = 2017) -> dict[str, float | int]:
+def reproduce_small_fold(run_id: str, fold: int = 2017, model_id: str = "M8") -> dict[str, float | int | str]:
+    if model_id not in {"M4", "M8"}:
+        raise ValueError("Reproduction supports the frozen BASIC M4 or main HMM M8 model")
     track = track_from_run(run_id)
+    from .walkforward import fold_cutoff
     _, stream, features, labels = load_prepared(track)
     frozen = json.loads((ROOT / "runs" / run_id / "predictions" / "model_selection.json").read_text())["selection"]
     predictions = []
+    cutoff = fold_cutoff(fold)
     for _ in range(2):
-        bundle = fit_state_bundle(stream, load_config("series")["emission_columns"], pd.Timestamp("2007-01-01"), pd.Timestamp("2016-12-30"), "hmm", 4)
-        probabilities = bundle.probabilities(stream[(stream["observation_date"] <= pd.Timestamp("2017-12-31")) & (stream["first_emitted_on"] <= pd.Timestamp("2017-12-31"))])
-        fold_features = attach_probabilities(features, probabilities, "hmm_")
+        fold_features = features
+        if model_id == "M8":
+            bundle = fit_state_bundle(stream, load_config("series")["emission_columns"], pd.Timestamp("2007-01-01"), cutoff, "hmm", 4)
+            probabilities = bundle.probabilities(stream[(stream["observation_date"] <= pd.Timestamp(f"{fold}-12-31")) & (stream["first_emitted_on"] <= pd.Timestamp(f"{fold}-12-31"))])
+            fold_features = attach_probabilities(features, probabilities, "hmm_")
         directories = {"models": ROOT / "runs" / run_id / "logs" / "reproduction_models"}
         directories["models"].mkdir(parents=True, exist_ok=True)
-        frames, diagnostics = process_prediction_task(fold_features, labels, fold, "historical_oos", "tlt", 5, ["M8"], frozen, directories)
+        frames, diagnostics = process_prediction_task(fold_features, labels, fold, "historical_oos", "tlt", 5, [model_id], frozen, directories)
         if not frames:
             raise RuntimeError(f"Reproduction fold failed: {diagnostics}")
         predictions.append(frames[0].sort_values("decision_date").reset_index(drop=True))
@@ -103,11 +117,32 @@ def reproduce_small_fold(run_id: str, fold: int = 2017) -> dict[str, float | int
     signals = predictions[0].set_index("decision_date")["prediction"]
     targets = {date: {"prediction": value, "target": int(value > load_config()["signal_threshold"])} for date, value in signals.items()}
     returns = etf_return_table(yahoo["tlt"])
-    navs = [simulate_strategy(cycles, targets, returns, 0.0005, "M8_REPRO", "historical_oos")[0]["posttrade_nav"].to_numpy() for _ in range(2)]
+    navs = [simulate_strategy(cycles, targets, returns, 0.0005, f"{model_id}_REPRO", "historical_oos")[0]["posttrade_nav"].to_numpy() for _ in range(2)]
     nav_error = float(np.max(np.abs(navs[0] - navs[1])))
     if nav_error > 1e-8:
         raise AssertionError(f"Non-reproducible NAV: {nav_error}")
-    return {"fold": fold, "n_predictions": len(predictions[0]), "max_prediction_difference": prediction_error, "max_nav_difference": nav_error}
+    return {"fold": fold, "model": model_id, "n_predictions": len(predictions[0]), "max_prediction_difference": prediction_error, "max_nav_difference": nav_error}
+
+
+ALFRED_BLOCKING_STATUSES = {"MISMATCH", "MISSING_INITIAL_WITHIN_ALLOWED_DELAY", "UNEXPECTED_INITIAL"}
+
+
+def write_alfred_verification_audit() -> dict[str, object]:
+    from collections import Counter
+    from .download import utc_now
+    checks = verify_alfred_verifications("pit")
+    counts = Counter(str(row["status"]) for row in checks)
+    blocking = [row for row in checks if row["status"] in ALFRED_BLOCKING_STATUSES]
+    result: dict[str, object] = {
+        "generated_at_utc": utc_now(),
+        "checks": checks,
+        "check_count": len(checks),
+        "status_counts": dict(sorted(counts.items())),
+        "mismatch_count": len(blocking),
+        "blocking_checks": blocking,
+    }
+    atomic_json(ROOT / "data" / "manifests" / "alfred_verification_audit.json", result)
+    return result
 
 
 def verify_alfred_verifications(track: str) -> list[dict[str, object]]:
@@ -124,20 +159,29 @@ def verify_alfred_verifications(track: str) -> list[dict[str, object]]:
             date = pd.Timestamp(check["observation_date"])
             first = check["first_nonmissing"]
             actual = initial.loc[date] if date in initial.index else None
-            value_match = actual is not None and first is not None and np.isclose(float(actual["value"]), float(first["value"]), rtol=0, atol=1e-12)
-            date_match = actual is not None and first is not None and actual["realtime_start"] == pd.Timestamp(first["realtime_start"])
-            results.append({"source_id": source_id, "observation_date": str(date.date()), "value_match": bool(value_match), "realtime_start_match": bool(date_match)})
+            both_missing = actual is None and first is None
+            value_match = both_missing or (actual is not None and first is not None and np.isclose(float(actual["value"]), float(first["value"]), rtol=0, atol=1e-12))
+            date_match = both_missing or (actual is not None and first is not None and actual["realtime_start"] == pd.Timestamp(first["realtime_start"]))
+            status = "MATCH" if value_match and date_match else "MISMATCH"
+            if both_missing:
+                status = "BOTH_MISSING"
+            elif actual is None and first is not None:
+                delay = (pd.Timestamp(first["realtime_start"]) - date).days
+                status = "BACKFILL_NOT_IN_OUTPUT4_EXCLUDED_OVER_14D" if delay > 14 else "MISSING_INITIAL_WITHIN_ALLOWED_DELAY"
+            elif actual is not None and first is None:
+                status = "UNEXPECTED_INITIAL"
+            results.append({"source_id": source_id, "observation_date": str(date.date()), "value_match": bool(value_match), "realtime_start_match": bool(date_match), "status": status})
     return results
 
 
-def verify_nav_ledger(run_id: str) -> dict[str, float | int | str]:
+def verify_nav_ledger(run_id: str, model: str = "M8") -> dict[str, float | int | str]:
     from .availability import load_raw_frames
     from .quality import etf_return_table
     daily_path = ROOT / "runs" / run_id / "backtest" / "daily_nav.parquet"
     daily = pd.read_parquet(daily_path)
-    selected = daily[(daily["split"] == "historical_oos") & (daily["model"] == "M8") & (daily["cost_bp"] == 5) & (~daily["cash_opportunity_cost"])]
+    selected = daily[(daily["split"] == "historical_oos") & (daily["model"] == model) & (daily["cost_bp"] == 5) & (~daily["cash_opportunity_cost"])]
     if selected.empty:
-        raise ValueError("M8 main-cost historical NAV is missing")
+        raise ValueError(f"{model} main-cost historical NAV is missing")
     _, yahoo = load_raw_frames(source_track(track_from_run(run_id)))
     returns = etf_return_table(yahoo["tlt"])
     previous_nav = load_config()["initial_capital"]
@@ -154,7 +198,54 @@ def verify_nav_ledger(run_id: str) -> dict[str, float | int | str]:
     tolerance = 1e-7
     if max(max_nav_error, max_fee_error, max_open_error) > tolerance:
         raise AssertionError(f"Independent NAV arithmetic failed: NAV={max_nav_error}, fee={max_fee_error}, open={max_open_error}")
-    return {"model": "M8", "days": len(selected), "max_nav_absolute_error": max_nav_error, "max_fee_absolute_error": max_fee_error, "max_open_absolute_error": max_open_error, "tolerance": tolerance}
+    return {"model": model, "days": len(selected), "max_nav_absolute_error": max_nav_error, "max_fee_absolute_error": max_fee_error, "max_open_absolute_error": max_open_error, "tolerance": tolerance}
+
+
+def find_secret_leaks(run_id: str) -> list[str]:
+    secret = os.environ.get("FRED_API_KEY")
+    if not secret:
+        return []
+    leaks = []
+    for base in [ROOT / "src", ROOT / "config", ROOT / "reports", ROOT / "runs" / run_id / "logs", ROOT / "data" / "manifests"]:
+        for path in base.rglob("*"):
+            if path.is_file() and path.suffix in {".py", ".yaml", ".json", ".jsonl", ".md", ".txt", ".log", ".csv"}:
+                try:
+                    if secret in path.read_text(errors="ignore"):
+                        leaks.append(str(path.relative_to(ROOT)))
+                except OSError:
+                    pass
+    return leaks
+
+
+def audit_no_prediction_run(run_id: str, raw_hashes: list[dict[str, object]]) -> dict[str, object]:
+    track = track_from_run(run_id)
+    run_directory = ROOT / "runs" / run_id
+    _, _, features, _ = load_prepared(track)
+    frozen_path = run_directory / "predictions" / "model_selection.json"
+    frozen = json.loads(frozen_path.read_text())
+    predictions = pd.read_parquet(run_directory / "predictions" / "predictions.parquet")
+    diagnostics = pd.read_csv(run_directory / "logs" / "model_diagnostics.csv")
+    run_log = (run_directory / "logs" / "run.log").read_text()
+    checks = {
+        "raw_hashes_match": bool(raw_hashes) and all(row["match"] for row in raw_hashes),
+        "zero_valid_features": not features["feature_valid"].fillna(False).any(),
+        "zero_predictions": predictions.empty,
+        "empty_frozen_selection": frozen["selection"] == {},
+        "frozen_hash_match": sha256_file(frozen_path) == frozen_path.with_suffix(".sha256").read_text().strip(),
+        "validation_hash_match": frozen["validation_candidates_sha256"] == sha256_file(run_directory / "predictions" / "validation_candidates.parquet"),
+        "all_model_attempts_failed": len(diagnostics) > 0 and diagnostics["status"].eq("failed").all(),
+        "freeze_logged_before_terminal_status": "FROZEN_SELECTION" in run_log and "NO_VALID_SAMPLES" in run_log and run_log.index("FROZEN_SELECTION") < run_log.index("NO_VALID_SAMPLES"),
+    }
+    if not all(checks.values()):
+        raise AssertionError(f"Invalid no-prediction terminal result: {checks}")
+    leaks = find_secret_leaks(run_id)
+    if leaks:
+        raise AssertionError(f"Credential leaks: {leaks}")
+    results: dict[str, object] = {"run_id": run_id, "status": "PASS", "experimental_outcome": "NO_VALID_SAMPLES", "raw_hashes": raw_hashes, "checks": checks, "secret_leaks": leaks}
+    atomic_json(run_directory / "logs" / "independent_audit.json", results)
+    lines = ["# 独立端到端审计", "", f"- run_id: `{run_id}`", f"- 复核命令：`python -c \"from macroquant.audit import independent_audit; independent_audit('{run_id}')\"`", "- 实验结局：NO_VALID_SAMPLES；没有预测、回测或显著性结论", "- 原始文件哈希、零有效特征、零预测、空冻结选择及全部失败诊断：通过"]
+    (run_directory / "logs" / "independent_audit.md").write_text("\n".join(lines) + "\n")
+    return results
 
 
 def independent_audit(run_id: str, reproduce: bool = True) -> dict[str, object]:
@@ -178,6 +269,9 @@ def independent_audit(run_id: str, reproduce: bool = True) -> dict[str, object]:
             raw_hashes.append({"source_id": source_id, "expected": record["sha256"], "actual": actual, "page_count": len(pages), "match": actual == record["sha256"]})
     if not all(row["match"] for row in raw_hashes):
         raise AssertionError("Raw hash mismatch")
+    metadata = json.loads((run_directory / "run_metadata.json").read_text())
+    if metadata.get("execution_status") == "NO_VALID_SAMPLES":
+        return audit_no_prediction_run(run_id, raw_hashes)
     availability_error = int((features.loc[features["feature_valid"], "feature_max_available_date"] > features.loc[features["feature_valid"], "decision_date"]).sum())
     stream_error = int((stream["first_emitted_on"] < stream["observation_date"]).sum())
     predictions = pd.read_parquet(run_directory / "predictions" / "predictions.parquet")
@@ -190,7 +284,7 @@ def independent_audit(run_id: str, reproduce: bool = True) -> dict[str, object]:
     run_log = (run_directory / "logs" / "run.log").read_text()
     freeze_order_valid = "FROZEN_SELECTION" in run_log and "HISTORICAL_OOS_FOLD" in run_log and run_log.index("FROZEN_SELECTION") < run_log.index("HISTORICAL_OOS_FOLD")
     alfred_checks = verify_alfred_verifications(source_track(track))
-    alfred_verification_errors = sum(not (row["value_match"] and row["realtime_start_match"]) for row in alfred_checks)
+    alfred_verification_errors = sum(row["status"] in ALFRED_BLOCKING_STATUSES for row in alfred_checks)
     forbidden = [column for column in features if column.startswith(("label", "future_"))]
     maturity_failures = 0
     for year in load_config()["validation_years"] + load_config()["historical_years"] + [2026]:
@@ -200,6 +294,15 @@ def independent_audit(run_id: str, reproduce: bool = True) -> dict[str, object]:
     daily = pd.read_parquet(run_directory / "backtest" / "daily_nav.parquet")
     invalid_positions = int((~daily["position_after"].isin([0, 1])).sum())
     nonpositive_nav = int((daily["posttrade_nav"] <= 0).sum())
+    available_models = set(predictions.loc[(predictions["split"] == "historical_oos") & (predictions["target"] == "tlt") & (predictions["horizon"] == 5), "model"])
+    audit_model = "M8" if "M8" in available_models else "M4" if "M4" in available_models else None
+    if audit_model is None:
+        raise ValueError("Neither main M8 nor BASIC M4 predictions are available for independent reproduction")
+    reproducible = predictions[(predictions["split"] == "historical_oos") & (predictions["target"] == "tlt") & (predictions["horizon"] == 5) & (predictions["model"] == audit_model)]
+    reproduction_folds = sorted(int(fold) for fold in reproducible["fold"].unique())
+    reproduction_fold = 2017 if 2017 in reproduction_folds else reproduction_folds[0]
+    hmm_fold = successful_main_hmm_fold(run_id)
+    unavailable_hmm = {"status": "NOT_APPLICABLE_NO_VALID_MAIN_HMM", "prefixes_tested": 0}
     results: dict[str, object] = {
         "run_id": run_id, "raw_hashes": raw_hashes, "availability_errors": availability_error,
         "stream_date_errors": stream_error, "forbidden_feature_columns": forbidden,
@@ -208,31 +311,26 @@ def independent_audit(run_id: str, reproduce: bool = True) -> dict[str, object]:
         "frozen_hash_match": frozen_hash_match, "validation_hash_match": validation_hash_match,
         "freeze_order_valid": freeze_order_valid, "alfred_verification_checks": alfred_checks,
         "alfred_verification_errors": alfred_verification_errors,
-        "nav_ledger": verify_nav_ledger(run_id), "real_filter": verify_real_filter(run_id),
-        "future_invariance": verify_future_invariance(run_id),
+        "audit_model": audit_model, "main_hmm_audit_fold": hmm_fold,
+        "nav_ledger": verify_nav_ledger(run_id, audit_model),
+        "real_filter": verify_real_filter(run_id, hmm_fold) if hmm_fold is not None else unavailable_hmm,
+        "future_invariance": verify_future_invariance(run_id, hmm_fold) if hmm_fold is not None else {"status": "NOT_APPLICABLE_NO_VALID_MAIN_HMM"},
     }
     if any([availability_error, stream_error, prediction_date_errors, not frozen_hash_match, not validation_hash_match, not freeze_order_valid, alfred_verification_errors, forbidden, maturity_failures, invalid_positions, nonpositive_nav]):
         raise AssertionError(f"Independent audit failed: {results}")
     if reproduce:
-        results["reproducibility"] = reproduce_small_fold(run_id)
-    secret = os.environ.get("FRED_API_KEY")
-    leaks = []
-    if secret:
-        for base in [ROOT / "src", ROOT / "config", ROOT / "reports", run_directory / "logs", ROOT / "data" / "manifests"]:
-            for path in base.rglob("*"):
-                if path.is_file() and path.suffix in {".py", ".yaml", ".json", ".jsonl", ".md", ".txt", ".log", ".csv"}:
-                    try:
-                        if secret in path.read_text(errors="ignore"):
-                            leaks.append(str(path.relative_to(ROOT)))
-                    except OSError:
-                        pass
+        results["reproducibility"] = reproduce_small_fold(run_id, reproduction_fold, audit_model)
+    leaks = find_secret_leaks(run_id)
     results["secret_leaks"] = leaks
     if leaks:
         raise AssertionError(f"Credential leaks: {leaks}")
     results["status"] = "PASS"
     atomic_json(run_directory / "logs" / "independent_audit.json", results)
-    lines = ["# 独立端到端审计", "", f"- run_id: `{run_id}`", "- 已登记原始文件 SHA-256：全部匹配", f"- 冻结清单、候选表哈希及 OOS 前冻结顺序：{frozen_hash_match and validation_hash_match and freeze_order_valid}", "- 可得日、共同观察日、训练标签成熟和预测日期边界：通过", f"- ALFRED 独立核验：{len(alfred_checks)} 项，失败 {alfred_verification_errors}", f"- 真实 HMM 前缀数：{results['real_filter']['prefixes_tested']}，最大误差：{results['real_filter']['max_prefix_error']}", f"- 未来扰动对过去概率最大影响：{results['future_invariance']['max_past_probability_change']}", f"- 独立逐日 NAV 重算：{results['nav_ledger']['days']} 日，最大绝对误差 {results['nav_ledger']['max_nav_absolute_error']}", f"- 仓位/NAV/秘密扫描：通过；泄漏文件数 {len(leaks)}"]
+    lines = ["# 独立端到端审计", "", f"- run_id: `{run_id}`", f"- 复核命令：`python -c \"from macroquant.audit import independent_audit; independent_audit('{run_id}', reproduce=True)\"`", "- 已登记原始文件 SHA-256：全部匹配", f"- 冻结清单、候选表哈希及 OOS 前冻结顺序：{frozen_hash_match and validation_hash_match and freeze_order_valid}", "- 可得日、共同观察日、训练标签成熟和预测日期边界：通过", f"- ALFRED 独立核验：{len(alfred_checks)} 项，失败 {alfred_verification_errors}", f"- 真实 HMM 前缀数：{results['real_filter']['prefixes_tested']}，最大误差：{results['real_filter']['max_prefix_error']}", f"- 未来扰动对过去概率最大影响：{results['future_invariance']['max_past_probability_change']}", f"- 独立逐日 NAV 重算：{results['nav_ledger']['days']} 日，最大绝对误差 {results['nav_ledger']['max_nav_absolute_error']}", f"- 仓位/NAV/秘密扫描：通过；泄漏文件数 {len(leaks)}"]
     if reproduce:
         lines.append(f"- 真实小折两次训练：预测最大差 {results['reproducibility']['max_prediction_difference']}，NAV 最大差 {results['reproducibility']['max_nav_difference']}")
+    lines.append(f"- 独立逐日 NAV 重算模型：{audit_model}；M8 缺失时不推定其收益或预测通过")
+    if hmm_fold is None:
+        lines.append("- 主 HMM 全部折无有效拟合：过滤与未来扰动审计不适用；没有替代 K、先验或平滑概率")
     (run_directory / "logs" / "independent_audit.md").write_text("\n".join(lines) + "\n")
     return results

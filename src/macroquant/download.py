@@ -129,6 +129,10 @@ def previous_successes(track: str) -> dict[str, dict[str, Any]]:
 
 
 def write_active(track: str, records: dict[str, dict[str, Any]]) -> None:
+    for record in records.values():
+        for path_key, hash_key in [("parquet_path", "parquet_sha256"), ("metadata_path", "metadata_sha256"), ("verification_path", "verification_sha256")]:
+            if path_key in record and (ROOT / record[path_key]).is_file():
+                record[hash_key] = sha256_file(ROOT / record[path_key])
     atomic_json(ROOT / "data" / "manifests" / f"active_{track}.json", records)
 
 
@@ -295,7 +299,7 @@ def api_get_realtime_years(series_id: str, params: dict[str, Any], directory: Pa
         try:
             rows, content = api_get_pages(series_id, current, directory / str(year))
         except RuntimeError as exc:
-            if not is_missing_alfred_archive(exc):
+            if not (is_missing_alfred_archive(exc) or "No vintage dates exist for the specified real-time period" in str(exc)):
                 raise
             manifest_record(
                 source_id=series_id, track="pit", url_without_secret=f"{FRED_API}/series/observations",
@@ -311,7 +315,7 @@ def api_get_realtime_years(series_id: str, params: dict[str, Any], directory: Pa
     return observations, bytes(combined)
 
 
-def download_pit_series(series_id: str, metadata: dict[str, Any], snapshot_id: str) -> dict[str, Any]:
+def download_pit_series(series_id: str, metadata: dict[str, Any], snapshot_id: str, output1_fallback: bool = False) -> dict[str, Any]:
     key = os.environ["FRED_API_KEY"]
     directory = ROOT / "data" / "raw" / "alfred_first" / snapshot_id / series_id
     client = PublicHttpClient(minimum_interval=0.75)
@@ -320,18 +324,21 @@ def download_pit_series(series_id: str, metadata: dict[str, Any], snapshot_id: s
     params = {
         "units": "lin", "observation_start": "2005-01-01", "observation_end": "2026-12-11",
         "realtime_start": "1776-07-04", "realtime_end": "2026-12-11",
-        "output_type": 4, "sort_order": "asc",
+        "output_type": 1 if output1_fallback else 4, "sort_order": "asc",
     }
-    partitioned = False
-    try:
-        observations, digest_input = api_get_pages(series_id, params, directory / "initial")
-    except RuntimeError as exc:
-        if "400" not in str(exc):
-            raise
-        if is_missing_alfred_archive(exc):
-            raise ValueError(f"{series_id}: no ALFRED archive exists for the requested period") from exc
-        partitioned = True
+    partitioned = output1_fallback
+    if output1_fallback:
         observations, digest_input = api_get_realtime_years(series_id, params, directory / "initial" / "by_year")
+    else:
+        try:
+            observations, digest_input = api_get_pages(series_id, params, directory / "initial")
+        except RuntimeError as exc:
+            if "400" not in str(exc):
+                raise
+            if is_missing_alfred_archive(exc):
+                raise ValueError(f"{series_id}: no ALFRED archive exists for the requested period") from exc
+            partitioned = True
+            observations, digest_input = api_get_realtime_years(series_id, params, directory / "initial" / "by_year")
     if not observations:
         raise ValueError(f"{series_id}: no initial-release observations")
     verification: list[dict[str, Any]] = []
@@ -354,13 +361,16 @@ def download_pit_series(series_id: str, metadata: dict[str, Any], snapshot_id: s
         verification.append({"observation_date": date, "first_nonmissing": first, "row_count": len(rows), "realtime_partitioned_by_year": verify_partitioned})
     verification_path = directory / "verification.json"
     save_raw(verification_path, json.dumps(verification, indent=2).encode())
-    dates = [row["date"] for row in observations]
+    initial = pd.DataFrame(observations)
+    initial["value"] = initial["value"].replace({".": pd.NA, "": pd.NA})
+    initial = initial.dropna(subset=["value"]).sort_values(["date", "realtime_start"]).drop_duplicates("date", keep="first")
+    dates = initial["date"].tolist()
     record = {
         "source_id": series_id, "track": "pit", "url_without_secret": f"{FRED_API}/series/observations",
         "request_params": {**params, "realtime_partitioned_by_year_after_2000_vintage_limit": partitioned}, "retrieved_at_utc": utc_now(),
         "observation_start": min(dates), "observation_end": max(dates),
         "source_frequency": "daily" if metadata["role"] != "monthly_external_validation" else "monthly",
-        "unit": metadata["unit"], "provider": "FRED/ALFRED initial release",
+        "unit": metadata["unit"], "provider": "FRED/ALFRED initial release via output_type=1 full realtime fallback" if output1_fallback else "FRED/ALFRED initial release",
         "raw_path": str((directory / "initial").relative_to(ROOT)),
         "verification_path": str(verification_path.relative_to(ROOT)),
         "metadata_path": str((directory / "metadata.json").relative_to(ROOT)),
@@ -412,7 +422,7 @@ def download_external(snapshot_id: str) -> None:
             manifest_record(source_id=source_id, track="proxy", url_without_secret=url, request_params={}, retrieved_at_utc=utc_now(), provider=source_id, raw_path=None, sha256=None, row_count=None, status="failed", error=sanitize(exc), license_note="Public issuer/provider page; terms apply", vintage_or_commit=snapshot_id)
 
 
-def download_track(track: str, refresh: bool = False) -> None:
+def download_track(track: str, refresh: bool = False, output1_fallback: bool = False) -> None:
     registry = load_config("series")["fred"]
     snapshot_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     records = {} if refresh else previous_successes("proxy" if track == "pit" else track)
@@ -434,10 +444,11 @@ def download_track(track: str, refresh: bool = False) -> None:
         for series_id, metadata in registry.items():
             if metadata["role"] == "monthly_external_validation":
                 continue
-            if not refresh and series_id in records and records[series_id].get("track") == "pit":
+            existing_output_type = records.get(series_id, {}).get("request_params", {}).get("output_type")
+            if not refresh and series_id in records and records[series_id].get("track") == "pit" and (not output1_fallback or existing_output_type == 1):
                 continue
             try:
-                records[series_id] = download_pit_series(series_id, metadata, snapshot_id)
+                records[series_id] = download_pit_series(series_id, metadata, snapshot_id, output1_fallback=output1_fallback)
             except Exception as exc:
                 manifest_record(source_id=series_id, track=track, url_without_secret=FRED_API, request_params={"series_id": series_id, "output_type": 4}, retrieved_at_utc=utc_now(), provider="FRED/ALFRED", raw_path=None, sha256=None, row_count=0, status="failed", error=sanitize(exc), license_note="FRED terms apply", vintage_or_commit=snapshot_id)
     write_active(track, records)

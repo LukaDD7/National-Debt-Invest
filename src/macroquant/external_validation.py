@@ -16,7 +16,7 @@ def oos_state_probabilities(run_id: str) -> pd.DataFrame:
 
 
 def month_block_indices(months: pd.PeriodIndex, n_resamples: int = 2000, block: int = 12, seed: int = 42) -> list[np.ndarray]:
-    unique = np.asarray(months.unique().sort_values())
+    unique = np.sort(np.asarray(months.unique()))
     positions = {month: np.flatnonzero(months == month) for month in unique}
     rng = np.random.default_rng(seed)
     output = []
@@ -73,7 +73,7 @@ def kanzig_validation(run_id: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     monthly_merged = monthly_p.join(monthly.set_index("month"), how="inner")
     for state in range(4):
         for variable in ["Oil supply surprise series", "Oil supply news shock"]:
-            frame = monthly_merged.reset_index(drop=True)
+            frame = monthly_merged.reset_index()
             result = correlation_ci(frame, variable, f"p_s{state}", frame["month"])
             records.append({"external_series": f"KANZIG_MONTHLY_{variable}", "state": state, "frequency": "monthly_block", **result})
     result = pd.DataFrame(records)
@@ -106,7 +106,7 @@ def eia_validation(run_id: str) -> pd.DataFrame:
     probabilities = oos_state_probabilities(run_id)
     probabilities["week"] = probabilities["observation_date"].dt.to_period("W-FRI")
     weekly_p = probabilities.groupby("week")[[f"p_s{k}" for k in range(4)]].mean()
-    merged = weekly_p.join(raw.set_index("week")["inventory_change"], how="inner").reset_index(drop=True)
+    merged = weekly_p.join(raw.set_index("week")["inventory_change"], how="inner").reset_index()
     records = []
     for state in range(4):
         result = correlation_ci(merged, "inventory_change", f"p_s{state}", merged["week"].dt.asfreq("M"))

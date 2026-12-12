@@ -19,7 +19,7 @@ from .download import ROOT, atomic_json, load_config, sha256_file, source_track,
 def markdown_table(frame: pd.DataFrame, columns: list[str] | None = None, float_format: str = "{:.6g}") -> str:
     if frame.empty:
         return "无可用结果。"
-    frame = frame[columns] if columns else frame
+    frame = frame.reindex(columns=columns) if columns else frame
     headers = [str(column) for column in frame.columns]
     rows = ["| " + " | ".join(headers) + " |", "| " + " | ".join(["---"] * len(headers)) + " |"]
     for row in frame.itertuples(index=False, name=None):
@@ -186,6 +186,7 @@ def research_status(run_id: str) -> dict[str, str]:
         trades = pd.read_csv(trade_path)
         m8 = trades[(trades["split"] == "historical_oos") & (trades["model"] == "M8") & (trades["cost_bp"] == 5) & (~trades["cash_opportunity_cost"])]
         pairs = pd.read_csv(paired_trade_path)
+        pairs = pairs.reindex(columns=["split", "candidate", "baseline", "effect", "ci_lower"])
         pairs = pairs[(pairs["split"] == "historical_oos") & (pairs["candidate"] == "M8")]
         main = pairs[pairs["baseline"] == "M4"]
         tradable = bool(len(m8) and m8.iloc[0]["total_return"] > 0 and len(pairs) == 2 and (pairs["effect"] > 0).all() and len(main) and main.iloc[0]["ci_lower"] > 0)
@@ -199,6 +200,23 @@ def generate_run_report(run_id: str) -> None:
     reports.mkdir(exist_ok=True)
     create_plots(run_id)
     create_event_plots(run_id)
+    execution_path = run_directory / "execution_status.json"
+    if execution_path.exists() and json.loads(execution_path.read_text()).get("status") == "NO_VALID_SAMPLES":
+        status = research_status(run_id)
+        atomic_json(run_directory / "research_status.json", status)
+        diagnostics = pd.read_csv(run_directory / "logs" / "model_diagnostics.csv")
+        text = f"""# MacroQuant-01 延迟敏感性实验：{run_id}
+
+实验按冻结配置完成，结局为 **NO_VALID_SAMPLES**。10 个 XNYS 交易日至少跨越 14 个自然日，超过既定的 10 自然日最大观察年龄，因此全部特征无效，2014–2016 没有候选预测。没有放宽阈值、删除样本或生成虚假回测。
+
+- 模型诊断失败记录：{len(diagnostics)} 条，全部保留。
+- 冻结参数清单：空；预测数：0；交易与显著性检验：不适用。
+- 数据状态：{status['DATA']}；模型状态：{status['MODEL']}。
+- 预测证据与实际交易价值：NOT_ESTABLISHED。
+- 独立审计见 `runs/{run_id}/logs/independent_audit.md`。
+"""
+        (reports / f"final_report_{run_id}.md").write_text(text)
+        return
     forecast = pd.read_csv(run_directory / "metrics" / "forecast_metrics.csv")
     trades = pd.read_csv(run_directory / "metrics" / "trade_metrics.csv")
     paired = pd.read_csv(run_directory / "metrics" / "paired_tests.csv")
@@ -288,12 +306,239 @@ def generate_run_report(run_id: str) -> None:
     atomic_json(run_directory / "output_hashes.json", hashes)
 
 
+def generate_combined_report(runs: list[Path]) -> str:
+    latest = {track_from_run(path.name): path for path in runs}
+    statuses = []
+    for track, path in latest.items():
+        row = {"track": track, "run_id": path.name, **research_status(path.name)}
+        execution_path = path / "execution_status.json"
+        row["EXPERIMENT"] = json.loads(execution_path.read_text())["status"] if execution_path.exists() else "RESULTS_GENERATED"
+        audit_path = path / "logs" / "independent_audit.json"
+        row["INDEPENDENT_AUDIT"] = json.loads(audit_path.read_text())["status"] if audit_path.exists() else "NOT_RUN"
+        statuses.append(row)
+    status_frame = pd.DataFrame(statuses)
+
+    def tables(name: str, directory: str = "metrics") -> pd.DataFrame:
+        frames = []
+        for track, path in latest.items():
+            source = path / directory / name
+            if source.exists():
+                frame = pd.read_csv(source) if source.suffix == ".csv" else pd.read_parquet(source)
+                frame.insert(0, "track", track)
+                frame.insert(1, "run_id", path.name)
+                frames.append(frame)
+        return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+    forecast = tables("forecast_metrics.csv")
+    paired = tables("paired_tests.csv")
+    trades = tables("trade_metrics.csv")
+    paired_trades = tables("paired_trade_tests.csv")
+    state_tests = tables("state_tests.csv")
+    transmission = tables("conditional_transmission.csv")
+    main_tracks = ["proxy", "pit"]
+    primary = forecast[(forecast["track"].isin(main_tracks)) & (forecast["split"] == "historical_oos") & (forecast["period"] == "ALL") & (forecast["horizon"] == 5) & (forecast["model"].isin([f"M{i}" for i in range(11)]))]
+    review = forecast[(forecast["track"].isin(main_tracks)) & (forecast["split"] == "review_2026") & (forecast["period"] == "ALL") & (forecast["horizon"] == 5) & (forecast["model"].isin([f"M{i}" for i in range(11)]))]
+    historical_trades = trades[(trades["track"].isin(main_tracks)) & (trades["split"] == "historical_oos") & (trades["cost_bp"] == 5) & (~trades["cash_opportunity_cost"])]
+    review_trades = trades[(trades["track"].isin(main_tracks)) & (trades["split"] == "review_2026") & (trades["cost_bp"] == 5) & (~trades["cash_opportunity_cost"])]
+    intervals = paired[(paired["track"].isin(main_tracks)) & (paired["split"] == "historical_oos") & (paired["horizon"] == 5)]
+    state_supported = state_tests[state_tests["association_status"] == "SUPPORTED_ASSOCIATION"] if len(state_tests) and "association_status" in state_tests else pd.DataFrame()
+    joint = transmission[transmission["status"] == "OK"].groupby("track")["joint_interaction_pvalue"].agg(["min", "max"]).reset_index() if len(transmission) and "joint_interaction_pvalue" in transmission else pd.DataFrame()
+    horizons = forecast[(forecast["track"].isin(main_tracks)) & (forecast["split"] == "historical_oos") & (forecast["period"] == "ALL") & (forecast["horizon"].isin([1, 10, 20])) & (forecast["model"].isin(["M2", "M4", "M8", "M9"]))]
+    ks = forecast[(forecast["track"].isin(main_tracks)) & (forecast["split"] == "historical_oos") & (forecast["period"] == "ALL") & (forecast["horizon"] == 5) & (forecast["model"].str.startswith("M8_K"))]
+    supplements = forecast[(forecast["track"].isin(main_tracks)) & (forecast["split"] == "historical_oos") & (forecast["period"] == "ALL") & (forecast["horizon"] == 5) & (forecast["model"].isin(["M11", "M12"]))]
+    costs = trades[(trades["track"].isin(main_tracks)) & (trades["split"] == "historical_oos") & (trades["model"].isin(["M8", "BH"])) & (~trades["cash_opportunity_cost"])]
+    cash = trades[(trades["track"].isin(main_tracks)) & (trades["split"] == "historical_oos") & (trades["model"] == "M8") & (trades["cost_bp"] == 5)]
+    lags = forecast[(forecast["track"].isin(["proxy_lag1", "proxy_lag10"])) & (forecast["split"] == "historical_oos") & (forecast["period"] == "ALL") & (forecast["horizon"] == 5) & (forecast["model"].isin(["M4", "M8"]))]
+    failures = []
+    for track, path in latest.items():
+        diagnostics = pd.read_csv(path / "logs" / "model_diagnostics.csv")
+        states = pd.read_csv(path / "states" / "fit_summary.csv")
+        failure_path = path / "backtest" / "failures.csv"
+        backtest_failure_count = len(pd.read_csv(failure_path)) if failure_path.exists() and failure_path.stat().st_size > 1 else 0
+        failures.append({"track": track, "prediction_failure_records": int((diagnostics["status"] == "failed").sum()), "state_failure_fits": int((states["status"] != "success").sum()), "main_hmm_success_folds": int(((states["state_kind"] == "hmm") & (states["status"] == "success")).sum()), "backtest_failure_records": backtest_failure_count})
+    audit_rows = []
+    for track in latest:
+        path = ROOT / "data" / "manifests" / f"data_audit_{track}.csv"
+        if not path.exists():
+            continue
+        audit = pd.read_csv(path)
+        common = audit[(audit["series"] == "COMMON_STREAM") & (audit["year"] < 2026)]
+        etf = audit[audit["series"].isin(["spy", "tlt"])]
+        audit_rows.append({"track": track, "common_full_years": len(common), "common_coverage_min": common["nonmissing"].div(common["expected_sessions"]).min(), "decision_availability_min": common["decision_availability"].min(), "etf_coverage_min": 1 - etf["missing_rate"].max(), "common_rows": int(common["nonmissing"].sum())})
+    text = f"""# MacroQuant-01 中文最终研究报告
+
+本报告由真实输出自动生成。工程执行状态见 `reports/environment.json`；研究状态不是盈利评级。`python -m pytest -q` 的真实日志见 `reports/test_log.txt`；每个 run 的独立审计给出真实小折复核命令与数值结果。2017–2025 为回顾式逐年历史样本外，2026 单独复盘，均不等于未来盲测或实盘证明。Track A 是快照加固定延迟的代理证据；Track B 才使用 ALFRED 初次存档，但若数据覆盖不足，严格预测与交易结论仍为 NOT_ESTABLISHED。
+
+## 执行与研究状态
+
+{markdown_table(status_frame)}
+
+## 1. 数据质量
+
+{markdown_table(pd.DataFrame(audit_rows))}
+
+数据源、脱敏请求、抓取时间与 SHA-256 见 `data/manifests/sources.jsonl`；逐年延迟、缺失、回填排除见 `data_audit_*.csv`。TLT 原始 Yahoo 漏记的 2012-11-01 分配按发行人证据显式补记，原始异常保留；SPY 完整发行人分配历史未取得，核验状态 PARTIAL。负 WTI 保留，不用对数价格。所有轨道使用相同原始行情，不因结果替换数据。
+
+## 2. 状态画像与外部验证
+
+HMM/GMM 是统计聚类；生产使用在线 forward filtering，不使用 smoothing 或 Viterbi 交易。画像、种子、转移矩阵、标准化参数、跨折对齐和区间位于各 run 的 `states/`。跨折对齐只用于展示。外部检验来自 Känzig、EIA、INDPRO、CPI；月度/事件块区间及 Holm 结果见 `state_tests.csv`、`external_state_tests.csv` 和 `state_semantics.csv`。
+
+达到预设关联条件的记录如下；空表表示没有支持记录，不作因果命名。
+
+{markdown_table(state_supported, ['track', 'external_series', 'state', 'n', 'effect', 'ci_lower', 'ci_upper', 'p_holm', 'status'])}
+
+条件油价系数是 HAC(10) 条件预测关系，不是因果冲击响应。各折交互联合检验 p 值范围：
+
+{markdown_table(joint)}
+
+## 3. 收益率预测主结果
+
+M0–M10 全部可用主模型如下；失败不以删除模型方式处理，详见第 7 节与诊断日志。R2_OOS 基准是逐折训练均值 M1。
+
+{markdown_table(primary[primary['target'].isin(['y30', 'y10'])], ['track', 'target', 'model', 'n', 'RMSE', 'MAE', 'R2_OOS', 'Pearson_IC', 'Spearman_Rank_IC', 'directional_accuracy', 'bias'])}
+
+预注册损失差为基线平方误差减候选平方误差，正值有利候选；区间采用 20 日 moving-block bootstrap 2000 次、seed42。主 CI 下界不大于 0 就不能声称增量预测成立。
+
+{markdown_table(intervals[intervals['target'].isin(['y30', 'y10'])], ['track', 'target', 'candidate', 'baseline', 'sample', 'n', 'effect', 'ci_lower', 'ci_upper', 'status'])}
+
+## 4. TLT 预测
+
+{markdown_table(primary[primary['target'] == 'tlt'], ['track', 'model', 'n', 'RMSE', 'MAE', 'R2_OOS', 'Pearson_IC', 'Spearman_Rank_IC', 'directional_accuracy', 'bias'])}
+
+{markdown_table(intervals[intervals['target'] == 'tlt'], ['track', 'candidate', 'baseline', 'sample', 'n', 'effect', 'ci_lower', 'ci_upper', 'status'])}
+
+## 5. 交易回测
+
+主规格为 100,000 美元、单边 5BP、现金收益 0、下一开盘成交、10BP 固定信号阈值；收益包含持有期分配和退出费用。下表包括所有可用模型与固定基准，历史净值连续而非逐年重置。
+
+{markdown_table(historical_trades, ['track', 'model', 'total_return', 'CAGR', 'annual_volatility', 'Sharpe', 'Sortino', 'max_drawdown', 'Calmar', 'daily_95_CVaR', 'trade_count', 'holding_days_fraction', 'cost_total', 'BH_beta', 'BH_HAC_daily_intercept'])}
+
+M8 相对 M4/M7 的逐日净收益差及 95% CI；正值有利 M8。
+
+{markdown_table(paired_trades[paired_trades['track'].isin(main_tracks) & (paired_trades['split'] == 'historical_oos')], ['track', 'candidate', 'baseline', 'n', 'effect', 'ci_lower', 'ci_upper'])}
+
+2026 预测与交易单独复盘：
+
+{markdown_table(review, ['track', 'target', 'model', 'n', 'RMSE', 'MAE', 'R2_OOS', 'Pearson_IC', 'directional_accuracy'])}
+
+{markdown_table(review_trades, ['track', 'model', 'total_return', 'CAGR', 'annual_volatility', 'Sharpe', 'max_drawdown', 'trade_count', 'cost_total'])}
+
+## 6. 消融与敏感性
+
+h=1/10/20 固定模型结果：
+
+{markdown_table(horizons, ['track', 'target', 'horizon', 'model', 'n', 'RMSE', 'R2_OOS', 'Pearson_IC', 'directional_accuracy'])}
+
+K=2/3/5/6 与 M11/M12 补充结果；缺行表示预注册拟合失败，不能改 K 补救。
+
+{markdown_table(ks, ['track', 'target', 'model', 'n', 'RMSE', 'R2_OOS', 'Pearson_IC'])}
+
+{markdown_table(supplements, ['track', 'target', 'model', 'n', 'RMSE', 'R2_OOS', 'Pearson_IC'])}
+
+全部成本与现金机会成本敏感性：
+
+{markdown_table(costs, ['track', 'model', 'cost_bp', 'total_return', 'CAGR', 'Sharpe', 'max_drawdown', 'cost_total'])}
+
+{markdown_table(cash, ['track', 'cost_bp', 'cash_opportunity_cost', 'total_return', 'CAGR', 'Sharpe', 'max_drawdown'])}
+
+固定 1 日和 10 日 Track A 延迟敏感性独立冻结、独立运行，不择优替换主规格：
+
+{markdown_table(lags, ['track', 'target', 'model', 'n', 'RMSE', 'R2_OOS', 'Pearson_IC'])}
+
+## 7. 风险与失败
+
+{markdown_table(pd.DataFrame(failures))}
+
+K=5/6、M11 等失败折保留在 `states/fit_summary.csv`、`model_diagnostics.csv` 和被中断的旧 run；没有自动减 K、改先验或删除困难样本。现金零利率、碎股、分配即时再投资、日线开盘成交均为研究近似。Track A 的负或正结果都不能替代严格 B 轨证据；即使 B 轨通过也只支持纸面研究候选，不构成实盘建议。
+
+## 8. 下一步
+
+先阅读每个 run 的独立审计、输出哈希、原始分配对账和失败日志。若 PIT_INCOMPLETE，应把主要工作解释为历史存档覆盖限制，而不是缩短样本；若 M8 相对 M4/M7 的 CI 不通过，结论保持未建立。后续真正前瞻纸面验证必须另起冻结阶段，不能用本次 OOS 反复调参。因果识别需要另立外生冲击或高频事件设计。
+"""
+    (ROOT / "reports" / "final_report.md").write_text(text)
+    state_text = "# 状态画像与外部验证汇总\n\n" + markdown_table(status_frame, ["track", "run_id", "MODEL", "STATE_ASSOCIATION"]) + "\n\n## 达到预设关联条件的外部记录\n\n" + markdown_table(state_supported, ['track', 'external_series', 'state', 'n', 'effect', 'ci_lower', 'ci_upper', 'p_holm', 'status']) + "\n\n状态仅为统计聚类；在线过滤用于预测，跨折对齐与事后外部验证不参与交易。所有效应、区间、样本量、失败和相反证据见各 run 的 states 与 metrics 文件。\n"
+    (ROOT / "reports" / "state_analysis.md").write_text(state_text)
+    return text
+
+
+def generate_data_audit_report() -> None:
+    rows = []
+    for track in ["proxy", "pit", "proxy_lag1", "proxy_lag10"]:
+        path = ROOT / "data" / "manifests" / f"data_audit_{track}.csv"
+        if not path.exists():
+            continue
+        audit = pd.read_csv(path)
+        common = audit[(audit["series"] == "COMMON_STREAM") & (audit["year"] < 2026)]
+        etf = audit[audit["series"].isin(["spy", "tlt"])]
+        rows.append({"track": track, "full_years": len(common), "common_min_coverage": (common["nonmissing"] / common["expected_sessions"]).min(), "decision_min_availability": common["decision_availability"].min(), "common_observations": int(common["nonmissing"].sum()), "etf_min_coverage": 1 - etf["missing_rate"].max(), "etf_max_missing_sessions": int(etf["longest_consecutive_missing"].max())})
+    comparisons = []
+    proxy_path = ROOT / "data" / "processed" / "proxy" / "observations.parquet"
+    pit_path = ROOT / "data" / "processed" / "pit" / "observations.parquet"
+    if proxy_path.exists() and pit_path.exists():
+        proxy = pd.read_parquet(proxy_path)
+        pit = pd.read_parquet(pit_path)
+        for series in sorted(set(proxy["series"]) & set(pit["series"])):
+            left = proxy[(proxy["series"] == series) & proxy["value"].notna()][["observation_date", "value"]]
+            right = pit[(pit["series"] == series) & pit["value"].notna()][["observation_date", "value", "available_date"]]
+            joined = left.merge(right, on="observation_date", suffixes=("_proxy", "_pit"))
+            if not len(joined):
+                continue
+            difference = joined["value_pit"] - joined["value_proxy"]
+            delay = (joined["available_date"] - joined["observation_date"]).dt.days
+            comparisons.append({"series": series, "shared_nonmissing": len(joined), "unequal_values": int((difference.abs() > 1e-12).sum()), "max_abs_difference": difference.abs().max(), "pit_delay_p50_days": delay.quantile(0.5), "pit_delay_p95_days": delay.quantile(0.95), "pit_first_observation": right["observation_date"].min(), "pit_last_observation": right["observation_date"].max()})
+    manifest_path = ROOT / "data" / "manifests" / "sources.jsonl"
+    records = [json.loads(line) for line in manifest_path.read_text().splitlines()] if manifest_path.exists() else []
+    manifest = pd.DataFrame(records)
+    downloads = manifest.groupby(["track", "status"]).size().rename("records").reset_index() if len(manifest) else pd.DataFrame()
+    text = f"""# 数据审计
+
+## 覆盖率与决策可用率
+
+{markdown_table(pd.DataFrame(rows))}
+
+完整年份门槛为 SPY/TLT 每年交易日覆盖至少 99%、共同观察流至少 80%、有效决策至少 90%。2026 部分年单独报告，不参与完整年判定。任何 Track B 早期不足都保持原切分并标记 PIT_INCOMPLETE，不用 Track A 值替代。逐年应有交易日、非空、缺失、延迟 p50/p95/max、迟到/回填和最长连续缺失见机器可读 `data/manifests/data_audit_*.csv`。
+
+## 下载记录
+
+{markdown_table(downloads)}
+
+失败记录包含无 ALFRED 存档年份和网络失败，均保留；`sources.jsonl` 保存脱敏 URL、参数、UTC 抓取时间、原始路径与 SHA-256。Track A 使用 2005-01-01 至 2026-12-11 当前快照及固定延迟；Track B 先取 output_type=4，五点核验发现有效初次值缺失后按说明书既定回退到同序列 output_type=1 全实时区间并取最早非缺失版本，再用五个分散日期的独立 output_type=1 查询核验。超过 vintage 限制时仅按实时年份分片。
+
+## A/B 同日值与可得性差异
+
+{markdown_table(pd.DataFrame(comparisons))}
+
+同日值不同不被静默协调：Track A 可能含修订，Track B 只取初次非缺失存档。B 的可用日为存档日后严格下一 XNYS 交易日，超过 14 自然日的日频记录排除并保留原因。
+
+## 特定质量检查
+
+- Yahoo SPY/TLT 各 5,521 行，2005-01-03 至 2026-12-11。原始 Open、Close、分配与拆股用于标签和账本，不以 Adj Close 代替开盘成交价。
+- TLT 原始 Yahoo 漏记发行人 2012-11-01 的 0.269553 美元/股分配；原始文件不变，衍生表按带 SHA-256 的 `tlt_distribution_corrections.csv` 补记，补记后无未解决分配差异。SPY 完整发行人历史分配文件未取得，核验状态 PARTIAL。
+- 保留 2020 年 WTI 负值，采用 asinh(WTI/20) 差分，不删除危机或跨零样本。
+- Känzig 固定 2025M12 文件，commit `3496b6e848ba760d4be25289fc68c1e989998790`；Daily 事件行不构造非事件零值对照，Monthly VAR shock 不与 daily surprise 混合。
+- EIA 使用官方 WCESTUS1，Weekly U.S. Ending Stocks excluding SPR of Crude Oil，单位千桶；库存变化不是公告 surprise，不作因果解释。
+- 字段定义见 `reports/data_dictionary.md`，工程偏离见 `reports/deviations.md`。
+"""
+    (ROOT / "reports" / "data_audit.md").write_text(text)
+
+
 def generate_all_reports() -> None:
-    runs = sorted(path for path in (ROOT / "runs").iterdir() if path.is_dir() and (path / "run_metadata.json").exists() and (path / "predictions" / "predictions.parquet").exists())
+    required = ["run_metadata.json", "predictions/predictions.parquet", "predictions/model_selection.json", "backtest/daily_nav.parquet", "metrics/forecast_metrics.csv", "states/state_probabilities.parquet"]
+    def complete_or_terminal(path: Path) -> bool:
+        execution_path = path / "execution_status.json"
+        terminal = execution_path.exists() and json.loads(execution_path.read_text()).get("status") == "NO_VALID_SAMPLES"
+        return path.is_dir() and (all((path / name).exists() for name in required) or terminal and (path / "run_metadata.json").exists())
+
+    candidates = sorted(path for path in (ROOT / "runs").iterdir() if complete_or_terminal(path))
+    latest = {track_from_run(path.name): path for path in candidates}
+    runs = sorted(latest.values(), key=lambda path: path.name)
     for path in runs:
         generate_run_report(path.name)
+    generate_combined_report(runs)
+    generate_data_audit_report()
     completed_tracks = {track_from_run(path.name) for path in runs}
-    status = "COMPLETE" if completed_tracks == {"proxy", "pit", "proxy_lag1", "proxy_lag10"} else "PARTIAL"
+    audited = all((path / "logs" / "independent_audit.json").exists() and json.loads((path / "logs" / "independent_audit.json").read_text()).get("status") == "PASS" for path in runs)
+    status = "COMPLETE" if completed_tracks == {"proxy", "pit", "proxy_lag1", "proxy_lag10"} and audited else "PARTIAL" if runs else "BLOCKED"
     environment = {
         "generated_at_utc": utc_now(), "python": sys.version, "platform": platform.platform(), "machine": platform.machine(),
         "cpu_count": os.cpu_count(), "runs": [path.name for path in runs], "execution_status": status,
@@ -312,6 +557,9 @@ def write_deviations() -> None:
 - 本机项目位于 iCloud Drive，虚拟环境曾被标记为 `compressed,dataless` 导致导入超时；改用项目内 `.venv.nosync` 并显式设置 `PYTHONPATH=src`。这是环境兼容，不改变计算。
 - Yahoo 原始 TLT 表漏记发行人明确列示的 2012-11-01 分配 0.269553 美元/股；原始文件不变，仅在衍生表按 `data/manifests/tlt_distribution_corrections.csv` 显式补记。该表保存发行人原始路径和 SHA-256；其他分配差异仍阻塞。该笔仅涉及训练期，不涉及 2017 年后的交易区间。
 - SPY 发行人完整历史分配文件未取得，相关覆盖标记为 PARTIAL，不声称已经逐笔核实。
+- 10 交易日延迟至少对应 14 自然日，与既定 10 自然日最大观察年龄相交为空；该补充实验标为 NO_VALID_SAMPLES，不放宽规则。
+- ALFRED 双方无早期存档标为 BOTH_MISSING；主 output_type=4 不含且独立查询显示超过 14 自然日的历史回填标为 BACKFILL_NOT_IN_OUTPUT4_EXCLUDED_OVER_14D。允许延迟内缺失或不一致仍失败。
+- output_type=4 漏掉 DEXUSEU 2010-01-15 的有效7日初次存档。按说明书既定回退，核心序列统一使用同序列 output_type=1 全实时区间并取最早非缺失版本；原始4号输出及失败核验保留，不换数据源或样本。
 """
     (ROOT / "reports").mkdir(exist_ok=True)
     (ROOT / "reports" / "deviations.md").write_text(text)

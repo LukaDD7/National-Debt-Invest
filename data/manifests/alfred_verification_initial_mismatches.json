@@ -1,0 +1,335 @@
+{
+  "checks": [
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": false,
+      "source_id": "DCOILBRENTEU",
+      "value_match": false
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": false,
+      "source_id": "DCOILBRENTEU",
+      "value_match": false
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": false,
+      "source_id": "DCOILWTICO",
+      "value_match": false
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": false,
+      "source_id": "DCOILWTICO",
+      "value_match": false
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": false,
+      "source_id": "DEXUSEU",
+      "value_match": false
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": false,
+      "source_id": "DEXUSEU",
+      "value_match": false
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": false,
+      "source_id": "DFII10",
+      "value_match": false
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DFII10",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DFII10",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DFII10",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DFII10",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": false,
+      "source_id": "DGS10",
+      "value_match": false
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS10",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS10",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS10",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS10",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": false,
+      "source_id": "DGS2",
+      "value_match": false
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS2",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS2",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS2",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS2",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": false,
+      "source_id": "DGS30",
+      "value_match": false
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS30",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS30",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS30",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS30",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": false,
+      "source_id": "DGS3MO",
+      "value_match": false
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS3MO",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS3MO",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS3MO",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS3MO",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": false,
+      "source_id": "T10YIE",
+      "value_match": false
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": false,
+      "source_id": "T10YIE",
+      "value_match": false
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "T10YIE",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "T10YIE",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "T10YIE",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": false,
+      "source_id": "T5YIE",
+      "value_match": false
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": false,
+      "source_id": "T5YIE",
+      "value_match": false
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "T5YIE",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "T5YIE",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "T5YIE",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": false,
+      "source_id": "VIXCLS",
+      "value_match": false
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": false,
+      "source_id": "VIXCLS",
+      "value_match": false
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "value_match": true
+    }
+  ],
+  "mismatch_count": 17
+}

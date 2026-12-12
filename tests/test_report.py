@@ -1,6 +1,6 @@
 import pandas as pd
 
-from macroquant.report import research_status
+from macroquant.report import markdown_table, research_status
 
 
 def strict_evidence(tmp_path, data_pass):
@@ -27,6 +27,13 @@ def strict_evidence(tmp_path, data_pass):
         "split": ["historical_oos"] * 2, "candidate": ["M8"] * 2,
         "baseline": ["M4", "M7"], "effect": [0.001, 0.001], "ci_lower": [0.0001, 0.0001],
     }).to_csv(run / "metrics" / "paired_trade_tests.csv", index=False)
+
+
+def test_markdown_table_supports_empty_or_missing_report_columns():
+    text = markdown_table(pd.DataFrame({"state": [0]}), ["external_series", "state", "ci_lower"])
+    assert "| external_series | state | ci_lower |" in text
+    assert "| NaN | 0 | NaN |" in text
+    assert markdown_table(pd.DataFrame(), ["state"]) == "无可用结果。"
 
 
 def test_pit_incomplete_blocks_strict_evidence(tmp_path, monkeypatch):

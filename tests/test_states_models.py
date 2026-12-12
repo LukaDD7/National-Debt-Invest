@@ -53,6 +53,20 @@ def test_forward_matches_20_prefixes_and_score():
     assert abs(total - model.score(X, lengths=lengths)) <= 1e-5 * max(1, abs(model.score(X, lengths=lengths)))
 
 
+def test_forward_accepts_full_covariance_through_diagonal_adapter():
+    model, X = fitted_hmm()
+    diagonal = diagonal_variances(model)
+    model.covariance_type = "full"
+    model.covars_ = np.asarray([np.diag(values) for values in diagonal])
+    previous = None
+    total = 0.0
+    for row in X[:20]:
+        previous, norm = forward_step(row, model.means_, diagonal_variances(model), model.startprob_, model.transmat_, previous)
+        total += norm
+    assert np.allclose(previous, model.predict_proba(X[:20])[-1])
+    assert total == pytest.approx(model.score(X[:20]), rel=1e-10)
+
+
 def test_forward_probabilities_and_sequence_reset():
     model, X = fitted_hmm()
     dates = pd.date_range("2020-01-01", periods=len(X))

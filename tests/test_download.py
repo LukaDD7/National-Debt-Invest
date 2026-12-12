@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 import requests
 
-from macroquant.download import PublicHttpClient, api_get_pages, api_get_realtime_years, sanitize, save_raw, sha256_bytes
+from macroquant.download import PublicHttpClient, api_get_pages, api_get_realtime_years, download_pit_series, sanitize, save_raw, sha256_bytes, write_active
 
 
 class Response:
@@ -70,6 +70,8 @@ def test_alfred_skips_only_absent_archive_years(tmp_path, monkeypatch):
     def pages(series_id, params, directory):
         year = int(params["realtime_end"][:4])
         calls.append(year)
+        if year == 2005:
+            raise RuntimeError("Bad Request. No vintage dates exist for the specified real-time period: 1776-07-04 to 2005-12-31.")
         if year < 2010:
             raise RuntimeError("Bad Request. The series does not exist in ALFRED but may exist in FRED.")
         return [{"date": f"{year}-01-02", "value": "1"}], str(year).encode()
@@ -81,6 +83,37 @@ def test_alfred_skips_only_absent_archive_years(tmp_path, monkeypatch):
     assert len(rows) == 17
     assert len(failures) == 5
     assert all(record["status"] == "failed" for record in failures)
+
+
+def test_contract_output1_full_realtime_fallback(tmp_path, monkeypatch):
+    monkeypatch.setattr("macroquant.download.ROOT", tmp_path)
+    monkeypatch.setenv("FRED_API_KEY", "unit-test-key")
+    monkeypatch.setattr(PublicHttpClient, "get", lambda self, *args, **kwargs: Response(payload={"seriess": []}))
+    observation = {"date": "2010-01-15", "value": "1.4376", "realtime_start": "2010-01-22", "realtime_end": "2010-12-31"}
+    captured = {}
+
+    def years(series_id, params, directory):
+        captured.update(params)
+        return [observation], b"initial"
+
+    monkeypatch.setattr("macroquant.download.api_get_realtime_years", years)
+    monkeypatch.setattr("macroquant.download.api_get_pages", lambda *args: ([observation], b"verify"))
+    record = download_pit_series("TEST", {"role": "emission_alpha", "unit": "USD/EUR"}, "snapshot", output1_fallback=True)
+    assert captured["output_type"] == 1
+    assert record["request_params"]["output_type"] == 1
+    assert record["observation_start"] == "2010-01-15"
+    assert record["provider"].endswith("full realtime fallback")
+
+
+def test_active_manifest_registers_auxiliary_hashes(tmp_path, monkeypatch):
+    monkeypatch.setattr("macroquant.download.ROOT", tmp_path)
+    (tmp_path / "raw").mkdir()
+    (tmp_path / "raw" / "metadata.json").write_text("{}\n")
+    (tmp_path / "raw" / "verification.json").write_text("[]\n")
+    write_active("pit", {"TEST": {"metadata_path": "raw/metadata.json", "verification_path": "raw/verification.json"}})
+    record = json.loads((tmp_path / "data" / "manifests" / "active_pit.json").read_text())["TEST"]
+    assert record["metadata_sha256"] == sha256_bytes(b"{}\n")
+    assert record["verification_sha256"] == sha256_bytes(b"[]\n")
 
 
 def test_hash_repeat_and_no_raw_overwrite(tmp_path):
