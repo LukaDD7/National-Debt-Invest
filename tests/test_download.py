@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 import requests
 
-from macroquant.download import PublicHttpClient, api_get_observation_years, api_get_pages, api_get_realtime_years, download_pit_series, sanitize, save_raw, sha256_bytes, write_active
+from macroquant.download import PublicHttpClient, api_get_pages, api_get_realtime_years, download_pit_series, sanitize, save_raw, sha256_bytes, write_active
 
 
 class Response:
@@ -109,20 +109,22 @@ def test_contract_output1_full_realtime_fallback(tmp_path, monkeypatch):
     assert record["provider"].endswith("full realtime fallback")
 
 
-def test_output1_vintage_limit_partitions_observations_not_realtime(tmp_path, monkeypatch):
-    calls = []
+def test_output1_actual_vintage_limit_error_uses_realtime_year_fallback(tmp_path, monkeypatch):
+    monkeypatch.setattr("macroquant.download.ROOT", tmp_path)
+    monkeypatch.setenv("FRED_API_KEY", "unit-test-key")
+    monkeypatch.setattr(PublicHttpClient, "get", lambda self, *args, **kwargs: Response(payload={"seriess": []}))
+    observation = {"date": "2010-01-15", "value": "4.5", "realtime_start": "2010-01-22", "realtime_end": "2010-12-31"}
 
     def pages(series_id, params, directory):
-        calls.append(params.copy())
-        return [{"date": f"{params['observation_start'][:4]}-01-02", "value": "1"}], b"page"
+        if params["observation_end"] == "2026-12-11":
+            raise RuntimeError("400 Bad Request. There are 5170 vintage dates in the specified real-time period. This exceeds the maximum number of vintage dates allowed for this file type (2000).")
+        return [observation], b"verify"
 
     monkeypatch.setattr("macroquant.download.api_get_pages", pages)
-    rows, _ = api_get_observation_years("TEST", {"realtime_start": "1776-07-04", "realtime_end": "2026-12-11"}, tmp_path)
-    assert len(rows) == 22
-    assert len(calls) == 22
-    assert all(call["realtime_start"] == "1776-07-04" and call["realtime_end"] == "2026-12-11" for call in calls)
-    assert calls[0]["observation_start"] == "2005-01-01"
-    assert calls[-1]["observation_end"] == "2026-12-11"
+    monkeypatch.setattr("macroquant.download.api_get_realtime_years", lambda *args: ([observation], b"initial"))
+    record = download_pit_series("TEST", {"role": "emission_alpha", "unit": "percent"}, "snapshot", output1_fallback=True)
+    assert record["request_params"]["realtime_partitioned_by_year_after_2000_vintage_limit"]
+    assert record["request_params"]["output1_vintage_limit_fallback"]
 
 
 def test_active_manifest_registers_auxiliary_hashes(tmp_path, monkeypatch):

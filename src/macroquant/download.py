@@ -315,17 +315,9 @@ def api_get_realtime_years(series_id: str, params: dict[str, Any], directory: Pa
     return observations, bytes(combined)
 
 
-def api_get_observation_years(series_id: str, params: dict[str, Any], directory: Path) -> tuple[list[dict[str, Any]], bytes]:
-    observations: list[dict[str, Any]] = []
-    combined = bytearray()
-    for year in range(2005, 2027):
-        current = dict(params)
-        current["observation_start"] = f"{year}-01-01"
-        current["observation_end"] = f"{year}-12-31" if year < 2026 else "2026-12-11"
-        rows, content = api_get_pages(series_id, current, directory / str(year))
-        observations.extend(rows)
-        combined.extend(content)
-    return observations, bytes(combined)
+def is_vintage_limit_error(error: Exception) -> bool:
+    message = str(error).lower()
+    return "vintage" in message and ("limit" in message or "exceeds the maximum number" in message)
 
 
 def download_pit_series(series_id: str, metadata: dict[str, Any], snapshot_id: str, output1_fallback: bool = False) -> dict[str, Any]:
@@ -340,7 +332,6 @@ def download_pit_series(series_id: str, metadata: dict[str, Any], snapshot_id: s
         "output_type": 1 if output1_fallback else 4, "sort_order": "asc",
     }
     partitioned = False
-    observation_partitioned = False
     if output1_fallback:
         try:
             observations, digest_input = api_get_pages(series_id, params, directory / "initial" / "full_realtime")
@@ -349,10 +340,10 @@ def download_pit_series(series_id: str, metadata: dict[str, Any], snapshot_id: s
                 raise
             if is_missing_alfred_archive(exc):
                 raise ValueError(f"{series_id}: no ALFRED archive exists for the requested period") from exc
-            if "vintage" not in str(exc).lower() or "limit" not in str(exc).lower():
+            if not is_vintage_limit_error(exc):
                 raise
-            observation_partitioned = True
-            observations, digest_input = api_get_observation_years(series_id, params, directory / "initial" / "by_observation_year")
+            partitioned = True
+            observations, digest_input = api_get_realtime_years(series_id, params, directory / "initial" / "by_year")
     else:
         try:
             observations, digest_input = api_get_pages(series_id, params, directory / "initial")
@@ -391,7 +382,7 @@ def download_pit_series(series_id: str, metadata: dict[str, Any], snapshot_id: s
     dates = initial["date"].tolist()
     record = {
         "source_id": series_id, "track": "pit", "url_without_secret": f"{FRED_API}/series/observations",
-        "request_params": {**params, "realtime_partitioned_by_year_after_2000_vintage_limit": partitioned, "observation_partitioned_by_year_after_vintage_limit": observation_partitioned}, "retrieved_at_utc": utc_now(),
+        "request_params": {**params, "realtime_partitioned_by_year_after_2000_vintage_limit": partitioned, "output1_vintage_limit_fallback": bool(output1_fallback and partitioned)}, "retrieved_at_utc": utc_now(),
         "observation_start": min(dates), "observation_end": max(dates),
         "source_frequency": "daily" if metadata["role"] != "monthly_external_validation" else "monthly",
         "unit": metadata["unit"], "provider": "FRED/ALFRED initial release via output_type=1 full realtime fallback" if output1_fallback else "FRED/ALFRED initial release",
@@ -469,13 +460,14 @@ def download_track(track: str, refresh: bool = False, output1_fallback: bool = F
             if metadata["role"] == "monthly_external_validation":
                 continue
             existing_output_type = records.get(series_id, {}).get("request_params", {}).get("output_type")
-            output1_complete = series_id in records and existing_output_type == 1 and not records[series_id].get("request_params", {}).get("realtime_partitioned_by_year_after_2000_vintage_limit", True)
+            output1_complete = series_id in records and existing_output_type == 1 and (not records[series_id].get("request_params", {}).get("realtime_partitioned_by_year_after_2000_vintage_limit", True) or records[series_id].get("request_params", {}).get("output1_vintage_limit_fallback", False))
             if not refresh and series_id in records and records[series_id].get("track") == "pit" and (not output1_fallback or output1_complete):
                 continue
             try:
                 records[series_id] = download_pit_series(series_id, metadata, snapshot_id, output1_fallback=output1_fallback)
             except Exception as exc:
-                manifest_record(source_id=series_id, track=track, url_without_secret=FRED_API, request_params={"series_id": series_id, "output_type": 4}, retrieved_at_utc=utc_now(), provider="FRED/ALFRED", raw_path=None, sha256=None, row_count=0, status="failed", error=sanitize(exc), license_note="FRED terms apply", vintage_or_commit=snapshot_id)
+                records.pop(series_id, None)
+                manifest_record(source_id=series_id, track=track, url_without_secret=FRED_API, request_params={"series_id": series_id, "output_type": 1 if output1_fallback else 4}, retrieved_at_utc=utc_now(), provider="FRED/ALFRED", raw_path=None, sha256=None, row_count=0, status="failed", error=sanitize(exc), license_note="FRED terms apply", vintage_or_commit=snapshot_id)
     write_active(track, records)
     for ticker in ["SPY", "TLT"]:
         if ticker in records and (ROOT / records[ticker]["raw_path"]).exists():
