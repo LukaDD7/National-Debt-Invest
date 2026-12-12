@@ -17,6 +17,7 @@ joblib==1.6.0
 kiwisolver==1.5.1
 korean_lunar_calendar==0.4.0
 lightgbm==4.7.0
+-e git+https://github.com/LukaDD7/National-Debt-Invest.git@a051bb0d06a74d6d2c855a196ac90ea91ba9313b#egg=macroquant_01
 matplotlib==3.11.2
 multitasking==0.0.13
 narwhals==2.31.0

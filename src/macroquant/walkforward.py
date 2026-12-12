@@ -21,7 +21,7 @@ import yaml
 
 from .download import ROOT, active_manifest, atomic_json, load_config, sha256_file, utc_now
 from .features import macro_columns
-from .models import SupervisedModel, active_models, candidate_parameters, common_required_columns
+from .models import SupervisedModel, candidate_parameters, common_required_columns
 from .pipeline import load_prepared, prepare_track, processed_directory
 from .states import StateBundle, align_state_means, artifact_sha256, attach_probabilities, fit_state_bundle
 
@@ -53,6 +53,18 @@ def prediction_key(target: str, horizon: int, model_id: str) -> str:
 
 def state_columns(kind: str, k: int) -> list[str]:
     return [f"p_s{state}" for state in range(k)]
+
+
+def prediction_model_groups(horizon: int) -> list[list[str]]:
+    if horizon != load_config()["primary_horizon"]:
+        return [["M2", "M4", "M9"], ["M8"]]
+    return [
+        ["M0", "M1", "M2", "M3", "M4", "M9"],
+        ["M5", "M7"],
+        ["M6", "M8", "M10"],
+        ["M11"],
+        ["M12"],
+    ] + [[f"M8_K{k}"] for k in load_config()["hmm"]["sensitivity_k"]]
 
 
 def fit_fold_states(stream: pd.DataFrame, year: int, directories: dict[str, Path]) -> tuple[pd.DataFrame, dict[str, StateBundle], list[dict[str, Any]]]:
@@ -273,11 +285,7 @@ def run_experiments(track: str) -> str:
                 validation_features[year] = fold_features
                 for target in config["targets"]:
                     for horizon in config["horizons"]:
-                        main_models = active_models(horizon)
-                        groups = [main_models]
-                        if horizon == config["primary_horizon"]:
-                            groups = [[f"M{number}" for number in range(13)]] + [[f"M8_K{k}"] for k in config["hmm"]["sensitivity_k"]]
-                        for model_group in groups:
+                        for model_group in prediction_model_groups(horizon):
                             predictions, diagnostics = process_prediction_task(fold_features, labels, year, "validation", target, horizon, model_group, None, directories)
                             all_candidates.extend(predictions)
                             all_diagnostics.extend(diagnostics)
@@ -317,10 +325,7 @@ def run_experiments(track: str) -> str:
                     fold_features = attach_fold_probabilities(features, probabilities)
                     for target in config["targets"]:
                         for horizon in config["horizons"]:
-                            groups = [[f"M{number}" for number in range(13)]] if horizon == config["primary_horizon"] else [active_models(horizon)]
-                            if horizon == config["primary_horizon"]:
-                                groups += [[f"M8_K{k}"] for k in config["hmm"]["sensitivity_k"]]
-                            for model_group in groups:
+                            for model_group in prediction_model_groups(horizon):
                                 m4_parameter = selection[prediction_key(target, horizon, "M4")]["parameter"] if horizon == 5 else None
                                 predictions, diagnostics = process_prediction_task(fold_features, labels, year, split, target, horizon, model_group, selection, directories, m4_parameter)
                                 all_predictions.extend(predictions)

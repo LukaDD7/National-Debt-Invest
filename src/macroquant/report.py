@@ -167,7 +167,7 @@ def research_status(run_id: str) -> dict[str, str]:
     status["STATE_ASSOCIATION"] = "INCONCLUSIVE_PENDING_EXTERNAL_EVIDENCE"
     paired_path = run_directory / "metrics" / "paired_tests.csv"
     predictive = False
-    if base_track == "pit" and paired_path.exists():
+    if base_track == "pit" and status.get("DATA") == "DATA_PASS" and paired_path.exists():
         paired = pd.read_csv(paired_path)
         selected = paired[(paired["split"] == "historical_oos") & (paired["candidate"] == "M8") & (paired["baseline"] == "M4") & (paired["target"].isin(["y30", "tlt"])) & (paired["sample"] == "all_valid_paired") & (paired["horizon"] == 5)]
         predictive = bool(len(selected) and ((selected["effect"] > 0) & (selected["ci_lower"] > 0)).any())
@@ -175,7 +175,7 @@ def research_status(run_id: str) -> dict[str, str]:
     tradable = False
     trade_path = run_directory / "metrics" / "trade_metrics.csv"
     paired_trade_path = run_directory / "metrics" / "paired_trade_tests.csv"
-    if base_track == "pit" and trade_path.exists() and paired_trade_path.exists():
+    if base_track == "pit" and status.get("DATA") == "DATA_PASS" and trade_path.exists() and paired_trade_path.exists():
         trades = pd.read_csv(trade_path)
         m8 = trades[(trades["split"] == "historical_oos") & (trades["model"] == "M8") & (trades["cost_bp"] == 5) & (~trades["cash_opportunity_cost"])]
         pairs = pd.read_csv(paired_trade_path)
