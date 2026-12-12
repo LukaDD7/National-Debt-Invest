@@ -1,4 +1,6 @@
 {
+  "blocking_checks": [],
+  "check_count": 55,
   "checks": [
     {
       "observation_date": "2007-01-15",
@@ -9,10 +11,10 @@
     },
     {
       "observation_date": "2010-01-15",
-      "realtime_start_match": false,
+      "realtime_start_match": true,
       "source_id": "DCOILBRENTEU",
-      "status": "BACKFILL_NOT_IN_OUTPUT4_EXCLUDED_OVER_14D",
-      "value_match": false
+      "status": "MATCH",
+      "value_match": true
     },
     {
       "observation_date": "2015-01-15",
@@ -44,10 +46,10 @@
     },
     {
       "observation_date": "2010-01-15",
-      "realtime_start_match": false,
+      "realtime_start_match": true,
       "source_id": "DCOILWTICO",
-      "status": "BACKFILL_NOT_IN_OUTPUT4_EXCLUDED_OVER_14D",
-      "value_match": false
+      "status": "MATCH",
+      "value_match": true
     },
     {
       "observation_date": "2015-01-15",
@@ -79,10 +81,10 @@
     },
     {
       "observation_date": "2010-01-15",
-      "realtime_start_match": false,
+      "realtime_start_match": true,
       "source_id": "DEXUSEU",
-      "status": "MISSING_INITIAL_WITHIN_ALLOWED_DELAY",
-      "value_match": false
+      "status": "MATCH",
+      "value_match": true
     },
     {
       "observation_date": "2015-01-15",
@@ -289,10 +291,10 @@
     },
     {
       "observation_date": "2010-01-15",
-      "realtime_start_match": false,
+      "realtime_start_match": true,
       "source_id": "T10YIE",
-      "status": "BACKFILL_NOT_IN_OUTPUT4_EXCLUDED_OVER_14D",
-      "value_match": false
+      "status": "MATCH",
+      "value_match": true
     },
     {
       "observation_date": "2015-01-15",
@@ -324,10 +326,10 @@
     },
     {
       "observation_date": "2010-01-15",
-      "realtime_start_match": false,
+      "realtime_start_match": true,
       "source_id": "T5YIE",
-      "status": "BACKFILL_NOT_IN_OUTPUT4_EXCLUDED_OVER_14D",
-      "value_match": false
+      "status": "MATCH",
+      "value_match": true
     },
     {
       "observation_date": "2015-01-15",
@@ -359,10 +361,10 @@
     },
     {
       "observation_date": "2010-01-15",
-      "realtime_start_match": false,
+      "realtime_start_match": true,
       "source_id": "VIXCLS",
-      "status": "BACKFILL_NOT_IN_OUTPUT4_EXCLUDED_OVER_14D",
-      "value_match": false
+      "status": "MATCH",
+      "value_match": true
     },
     {
       "observation_date": "2015-01-15",
@@ -386,11 +388,10 @@
       "value_match": true
     }
   ],
-  "mismatch_count": 1,
+  "generated_at_utc": "2026-12-12T12:38:37.746485+00:00",
+  "mismatch_count": 0,
   "status_counts": {
-    "BACKFILL_NOT_IN_OUTPUT4_EXCLUDED_OVER_14D": 5,
     "BOTH_MISSING": 11,
-    "MATCH": 38,
-    "MISSING_INITIAL_WITHIN_ALLOWED_DELAY": 1
+    "MATCH": 44
   }
 }

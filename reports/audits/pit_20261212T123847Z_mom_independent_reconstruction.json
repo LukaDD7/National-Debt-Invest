@@ -1,0 +1,30 @@
+{
+  "method": "Independent raw Close/Open/distribution returns, date-reindexed signals, independently generated targets and NAV; production positions were not inputs",
+  "run_id": "pit_20261212T123847Z",
+  "splits": [
+    {
+      "decisions": 452,
+      "independent_trade_count": 100,
+      "max_nav_absolute_error": 0.0,
+      "max_signal_absolute_error": 0.0,
+      "nav_days": 2261,
+      "production_trade_count": 100,
+      "split": "historical_oos",
+      "status": "PASS",
+      "window_audit_mismatches": 0
+    },
+    {
+      "decisions": 47,
+      "independent_trade_count": 16,
+      "max_nav_absolute_error": 0.0,
+      "max_signal_absolute_error": 0.0,
+      "nav_days": 236,
+      "production_trade_count": 16,
+      "split": "review_2026",
+      "status": "PASS",
+      "window_audit_mismatches": 0
+    }
+  ],
+  "status": "PASS",
+  "tolerance_nav_absolute": 1e-07
+}

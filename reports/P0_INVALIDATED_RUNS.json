@@ -1,0 +1,21 @@
+{
+  "status": "INVALIDATED_LOOKAHEAD_BIAS",
+  "invalidated_git_commit": "8b3752fd8b4afaca85c104e4bed69f113220de70",
+  "freeze_tag": "p0-lookahead-invalidated-8b3752f",
+  "reason": "The full NYSE calendar integer position was used to slice an ETF return table cropped to its actual market-data start date. This produced a 22-session forward offset for TLT features and MOM. Test/trade prediction eligibility was also incorrectly conditioned on future label eligibility.",
+  "affected_runs": [
+    "proxy_20261212T075833Z",
+    "proxy_20261212T081505Z",
+    "proxy_lag1_20261212T082700Z",
+    "proxy_lag10_20261212T084027Z"
+  ],
+  "preservation_policy": "Original predictions, models, NAV, metrics and logs are retained unchanged. These outputs may only be used for before/after defect analysis, never as valid research evidence.",
+  "scope": [
+    "tlt_ret5",
+    "tlt_vol20",
+    "MOM",
+    "all supervised predictions using contaminated features",
+    "all dependent strategy and statistical conclusions",
+    "prediction and trading coverage affected by future-label eligibility"
+  ]
+}

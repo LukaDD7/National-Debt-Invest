@@ -1,0 +1,29 @@
+.................................F..............................         [100%]
+=================================== FAILURES ===================================
+_________________ test_contract_output1_full_realtime_fallback _________________
+
+tmp_path = PosixPath('/private/var/folders/p6/32n8d_7104ldq4j8kf_hfb_80000gn/T/pytest-of-lucachangretta/pytest-354/test_contract_output1_full_rea0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x117ee4810>
+
+    def test_contract_output1_full_realtime_fallback(tmp_path, monkeypatch):
+        monkeypatch.setattr("macroquant.download.ROOT", tmp_path)
+        monkeypatch.setenv("FRED_API_KEY", "unit-test-key")
+        monkeypatch.setattr(PublicHttpClient, "get", lambda self, *args, **kwargs: Response(payload={"seriess": []}))
+        observation = {"date": "2010-01-15", "value": "1.4376", "realtime_start": "2010-01-22", "realtime_end": "2010-12-31"}
+        captured = {}
+    
+        def years(series_id, params, directory):
+            captured.update(params)
+            return [observation], b"initial"
+    
+        monkeypatch.setattr("macroquant.download.api_get_realtime_years", years)
+        monkeypatch.setattr("macroquant.download.api_get_pages", lambda *args: ([observation], b"verify"))
+        record = download_pit_series("TEST", {"role": "emission_alpha", "unit": "USD/EUR"}, "snapshot", output1_fallback=True)
+>       assert captured["output_type"] == 1
+               ^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'output_type'
+
+tests/test_download.py:102: KeyError
+=========================== short test summary info ============================
+FAILED tests/test_download.py::test_contract_output1_full_realtime_fallback
+1 failed, 63 passed in 4.57s

@@ -1,0 +1,32 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________ test_real_date_counterexample_detects_legacy_momentum_offset _________
+
+    def test_real_date_counterexample_detects_legacy_momentum_offset():
+        sessions = nyse_sessions()
+        market_sessions = sessions[sessions >= pd.Timestamp("2005-01-03")]
+        returns = pd.DataFrame(
+            {"close_log_return": np.arange(1, len(market_sessions) + 1, dtype=float)},
+            index=market_sessions,
+        )
+        decision = pd.Timestamp("2017-01-03")
+        position = sessions.get_loc(decision)
+        legacy = returns["close_log_return"].iloc[position - 19:position + 1]
+        expected_dates = sessions[position - 19:position + 1]
+        assert legacy.index.min() == pd.Timestamp("2017-01-06")
+        assert legacy.index.max() == pd.Timestamp("2017-02-03")
+        assert expected_dates.min() == pd.Timestamp("2016-12-05")
+        assert expected_dates.max() == decision
+        assert (legacy.index > decision).all()
+        expected = returns["close_log_return"].reindex(expected_dates).sum()
+>       assert momentum_signal(returns, decision) == pytest.approx(expected)
+E       assert 60690.0 == 60250.0 ± 0.06025
+E         
+E         comparison failed
+E         Obtained: 60690.0
+E         Expected: 60250.0 ± 0.06025
+
+tests/test_p0_lookahead_repair.py:73: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_p0_lookahead_repair.py::test_real_date_counterexample_detects_legacy_momentum_offset
+1 failed in 2.29s

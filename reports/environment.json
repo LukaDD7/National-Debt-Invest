@@ -1,0 +1,14 @@
+{
+  "cpu_count": 8,
+  "execution_status": "COMPLETE",
+  "generated_at_utc": "2026-12-12T14:16:32.080884+00:00",
+  "machine": "arm64",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.11.15 (main, Apr  7 2026, 20:41:15) [Clang 22.1.1 ]",
+  "runs": [
+    "pit_20261212T123847Z",
+    "proxy_20261212T121449Z",
+    "proxy_lag10_20261212T125344Z",
+    "proxy_lag1_20261212T123700Z"
+  ]
+}

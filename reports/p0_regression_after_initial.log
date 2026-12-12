@@ -1,0 +1,118 @@
+..F.F...                                                                 [100%]
+=================================== FAILURES ===================================
+____ test_future_mutation_invariance_for_features_momentum_and_fixed_model _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x113c3f1d0>
+
+    def test_future_mutation_invariance_for_features_momentum_and_fixed_model(monkeypatch):
+        sessions = nyse_sessions("2016-11-01", "2017-02-03")
+        decision_dates = nyse_sessions("2016-12-19", "2017-01-03")
+        stream = stream_frame(decision_dates)
+        market = market_frame(sessions)
+        monkeypatch.setattr(features_module, "nyse_sessions", lambda *args: decision_dates)
+        original = build_decision_features(stream, market)
+        train = original[original["feature_valid"]]
+        model = SupervisedModel("M4", 1.0).fit(train, np.arange(len(train), dtype=float))
+        changed = market.copy()
+        changed.loc[changed.index > decision_dates[-1], ["Open", "High", "Low", "Close", "Adj Close"]] = 1e12
+        mutated = build_decision_features(stream, changed)
+        columns = ["tlt_ret5", "tlt_vol20"] + macro_columns()
+        pd.testing.assert_frame_equal(original[columns], mutated[columns], check_exact=True)
+>       np.testing.assert_array_equal(model.predict(original), model.predict(mutated))
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_p0_lookahead_repair.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/macroquant/models.py:138: in predict
+    return np.asarray(self.estimator.predict(design), dtype=float)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv.nosync/lib/python3.11/site-packages/sklearn/linear_model/_ridge.py:1279: in predict
+    return super().predict(X)
+           ^^^^^^^^^^^^^^^^^^
+.venv.nosync/lib/python3.11/site-packages/sklearn/linear_model/_base.py:316: in predict
+    return self._decision_function(X)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv.nosync/lib/python3.11/site-packages/sklearn/linear_model/_base.py:294: in _decision_function
+    X = validate_data(self, X, accept_sparse=["csr", "csc", "coo"], reset=False)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv.nosync/lib/python3.11/site-packages/sklearn/utils/validation.py:3041: in validate_data
+    out = check_array(X, input_name="X", **check_params)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv.nosync/lib/python3.11/site-packages/sklearn/utils/validation.py:1090: in check_array
+    _assert_all_finite(
+.venv.nosync/lib/python3.11/site-packages/sklearn/utils/validation.py:137: in _assert_all_finite
+    _assert_all_finite_element_wise(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+X = array([[ 0.        ,  0.        ,         nan,         nan,  0.        ,
+         1.22384777,  0.11209775,  0.        ...    ,  0.        ,  0.        ,  0.        ,
+         0.        ,  0.        ,  0.        ,  0.        ,  0.        ]])
+xp = <module 'sklearn.externals.array_api_compat.numpy' from '/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv.nosync/lib/python3.11/site-packages/sklearn/externals/array_api_compat/numpy/__init__.py'>
+allow_nan = False, msg_dtype = None, estimator_name = 'Ridge', input_name = 'X'
+
+    def _assert_all_finite_element_wise(
+        X, *, xp, allow_nan, msg_dtype=None, estimator_name=None, input_name=""
+    ):
+        # Cython implementation doesn't support FP16 or complex numbers
+        use_cython = (
+            xp is np and X.data.contiguous and X.dtype.type in {np.float32, np.float64}
+        )
+        if use_cython:
+            out = cy_isfinite(X.reshape(-1), allow_nan=allow_nan)
+            has_nan_error = False if allow_nan else out == FiniteStatus.has_nan
+            has_inf = out == FiniteStatus.has_infinite
+        else:
+            has_inf = xp.any(xp.isinf(X))
+            has_nan_error = False if allow_nan else xp.any(xp.isnan(X))
+        if has_inf or has_nan_error:
+            if has_nan_error:
+                type_err = "NaN"
+            else:
+                msg_dtype = msg_dtype if msg_dtype is not None else X.dtype
+                type_err = f"infinity or a value too large for {msg_dtype!r}"
+            padded_input_name = input_name + " " if input_name else ""
+            msg_err = f"Input {padded_input_name}contains {type_err}."
+            if estimator_name and input_name == "X" and has_nan_error:
+                # Improve the error message on how to handle missing values in
+                # scikit-learn.
+                msg_err += (
+                    f"\n{estimator_name} does not accept missing values"
+                    " encoded as NaN natively. For supervised learning, you might want"
+                    " to consider sklearn.ensemble.HistGradientBoostingClassifier and"
+                    " Regressor which accept missing values encoded as NaNs natively."
+                    " Alternatively, it is possible to preprocess the data, for"
+                    " instance by using an imputer transformer in a pipeline or drop"
+                    " samples with missing values. See"
+                    " https://scikit-learn.org/stable/modules/impute.html"
+                    " You can find a list of all estimators that handle NaN values"
+                    " at the following page:"
+                    " https://scikit-learn.org/stable/modules/impute.html"
+                    "#estimators-that-handle-nan-values"
+                )
+>           raise ValueError(msg_err)
+E           ValueError: Input X contains NaN.
+E           Ridge does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and Regressor which accept missing values encoded as NaNs natively. Alternatively, it is possible to preprocess the data, for instance by using an imputer transformer in a pipeline or drop samples with missing values. See https://scikit-learn.org/stable/modules/impute.html You can find a list of all estimators that handle NaN values at the following page: https://scikit-learn.org/stable/modules/impute.html#estimators-that-handle-nan-values
+
+.venv.nosync/lib/python3.11/site-packages/sklearn/utils/validation.py:186: ValueError
+__________________ test_calendar_and_market_offset_invariance __________________
+
+    def test_calendar_and_market_offset_invariance():
+        full = nyse_sessions()
+        decision = pd.Timestamp("2017-01-03")
+        dates = nyse_sessions("2016-12-05", decision)
+        values = pd.Series(np.linspace(-0.02, 0.03, len(dates)), index=dates)
+        from macroquant.quality import historical_return_window
+    
+        left = historical_return_window(pd.DataFrame({"close_log_return": values}), decision, 20, full)
+        shifted_calendar = full[full >= pd.Timestamp("2016-01-01")]
+        right = historical_return_window(pd.DataFrame({"close_log_return": values.loc["2016-12-10":]}), decision, 20, shifted_calendar)
+>       assert left.valid and right.valid
+E       AssertionError: assert (True and False)
+E        +  where True = HistoricalReturnWindow(values=date\n2016-12-05   -0.020000\n2016-12-06   -0.017368\n2016-12-07   -0.014737\n2016-12-08   -...-12-30', '2017-01-03'],\n              dtype='datetime64[ns]', name='date', freq=None), valid=True, invalid_reason=None).valid
+E        +  and   False = HistoricalReturnWindow(values=date\n2016-12-05         NaN\n2016-12-06         NaN\n2016-12-07         NaN\n2016-12-08    ...            dtype='datetime64[ns]', name='date', freq=None), valid=False, invalid_reason='missing_return_observations').valid
+
+tests/test_p0_lookahead_repair.py:138: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_p0_lookahead_repair.py::test_future_mutation_invariance_for_features_momentum_and_fixed_model
+FAILED tests/test_p0_lookahead_repair.py::test_calendar_and_market_offset_invariance
+2 failed, 6 passed in 49.18s

@@ -1,0 +1,21 @@
+..................................F.                                     [100%]
+=================================== FAILURES ===================================
+__________ test_state_failures_do_not_block_unrelated_model_families ___________
+
+    def test_state_failures_do_not_block_unrelated_model_families():
+        groups = prediction_model_groups(5)
+        assert ["M0", "M1", "M2", "M3", "M4", "M9"] in groups
+        assert ["M5", "M7"] in groups
+        assert ["M6", "M8", "M10"] in groups
+        assert ["M11"] in groups
+        assert ["M12"] in groups
+>       assert sorted(model for group in groups for model in group if model.startswith("M") and "_K" not in model) == [f"M{i}" for i in range(13)]
+E       AssertionError: assert ['M0', 'M1', ...2', 'M2', ...] == ['M0', 'M1', ...4', 'M5', ...]
+E         
+E         At index 2 diff: 'M10' != 'M2'
+E         Use -v to get more diff
+
+tests/test_walkforward.py:11: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_walkforward.py::test_state_failures_do_not_block_unrelated_model_families
+1 failed, 35 passed in 38.02s

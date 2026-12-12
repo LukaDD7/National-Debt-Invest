@@ -1,0 +1,891 @@
+{
+  "additional_run_ids": [
+    "pit_20261212T123847Z"
+  ],
+  "artifacts": [
+    {
+      "bytes": 813,
+      "path": "runs/proxy_20261212T081505Z/run_metadata.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "2a3a2bc8417a61aa107dc73fcac9db375712c0ce6eb4ca3c8f507950bf3598dd"
+    },
+    {
+      "bytes": 186,
+      "path": "runs/proxy_20261212T081505Z/research_status.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "18158b004b7092e4e3d361c07b5508d5bb3e25b91f74616806ea7d1c2d7b4270"
+    },
+    {
+      "bytes": 1950,
+      "path": "runs/proxy_20261212T081505Z/config/base.yaml",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "495883a6d21e5f2a553c66996c73240fe33110d5caaba0ebcf6718ab8375b558"
+    },
+    {
+      "bytes": 1299,
+      "path": "runs/proxy_20261212T081505Z/config/series.yaml",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "f9331ae175c2f6d866f4f2d34b9f177753e3a0d85e1ca94f7d6c4c5d9bc84a28"
+    },
+    {
+      "bytes": 19755,
+      "path": "runs/proxy_20261212T081505Z/predictions/model_selection.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "53e5658fcee2d2e5c9bde9e9e83f9146c05bece4db57d24df688e2c58c8c4b8f"
+    },
+    {
+      "bytes": 2998600,
+      "path": "runs/proxy_20261212T081505Z/predictions/validation_candidates.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "59f6938ebf3bc09c4b0494e7e2130a2cbe0d0a885b0b2ee08d8e90a68ff1872d"
+    },
+    {
+      "bytes": 19527052,
+      "path": "runs/proxy_20261212T081505Z/predictions/predictions.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "554ddeac8fbf326a63533c0547478792c682138b3bf52df1baabda350137d33d"
+    },
+    {
+      "bytes": 12259,
+      "path": "runs/proxy_20261212T081505Z/states/fit_summary.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "50c3cde8c5f1f5773f66c15896ee415604450f2b8b756a35c46cc77e0edc9988"
+    },
+    {
+      "bytes": 2661793,
+      "path": "runs/proxy_20261212T081505Z/states/state_probabilities.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "fc812d9d9d2732ee2d8f2edfa5d47dd745b036ce6a3ee388afc3fc72f3e1c736"
+    },
+    {
+      "bytes": 6067691,
+      "path": "runs/proxy_20261212T081505Z/backtest/daily_nav.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "ccac25efe3b7355250ba81669ad2870bdcabd6ea13c5c140c825ca3443a1350d"
+    },
+    {
+      "bytes": 580187,
+      "path": "runs/proxy_20261212T081505Z/backtest/orders.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "0e94f140e3bfc2c71795e7d5f226ea4ab38835356d4b1186cf869e43d71892e3"
+    },
+    {
+      "bytes": 671983,
+      "path": "runs/proxy_20261212T081505Z/backtest/cycle_returns.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "e94fba2dada0350a3b34e19952fc1f72cb974efb4b3cf3b1d566cb9c08367bc4"
+    },
+    {
+      "bytes": 213899,
+      "path": "runs/proxy_20261212T081505Z/metrics/forecast_metrics.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "75423f952c428e9dfd489050b9e3ad93bcb6131e6f0886c60abb26899e885cbc"
+    },
+    {
+      "bytes": 16196,
+      "path": "runs/proxy_20261212T081505Z/metrics/paired_tests.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "0eedd9578200092cde3e4004eba1f06e62c0106d970c202aaf3da030e8627709"
+    },
+    {
+      "bytes": 82430,
+      "path": "runs/proxy_20261212T081505Z/metrics/trade_metrics.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "45c960333ea8ff9d6d02a55ea1dcd11963943bb0a721cce4f2ba66cdc53c2e68"
+    },
+    {
+      "bytes": 503,
+      "path": "runs/proxy_20261212T081505Z/metrics/paired_trade_tests.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "df72c595232034e3cd02571ffd2c577020f5f08f82a14b06a704edfc25fc1865"
+    },
+    {
+      "bytes": 9584,
+      "path": "runs/proxy_20261212T081505Z/metrics/state_semantics.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "232e01c7f17a81ab4b2a6573b82abd14288d0b80fc25293f17e30d790e1c08b6"
+    },
+    {
+      "bytes": 6890,
+      "path": "runs/proxy_20261212T081505Z/metrics/state_tests.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "f511222eeb5c0de3c8d202a29666ecbedb1bdef7b5d7d4d531d5eb44d54f9336"
+    },
+    {
+      "bytes": 6322,
+      "path": "runs/proxy_20261212T081505Z/logs/independent_audit.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_20261212T081505Z",
+      "sha256": "8a658443da3c4b245349c88bc466d3323931d9e2826448c00bdc2a739f7ee54b"
+    },
+    {
+      "bytes": 828,
+      "path": "runs/proxy_lag1_20261212T082700Z/run_metadata.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "8cf148203d1db8bdcfb31d81ca9c9127a46a4dc7dec29e7cc2e36aed3c937cde"
+    },
+    {
+      "bytes": 186,
+      "path": "runs/proxy_lag1_20261212T082700Z/research_status.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "18158b004b7092e4e3d361c07b5508d5bb3e25b91f74616806ea7d1c2d7b4270"
+    },
+    {
+      "bytes": 1950,
+      "path": "runs/proxy_lag1_20261212T082700Z/config/base.yaml",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "495883a6d21e5f2a553c66996c73240fe33110d5caaba0ebcf6718ab8375b558"
+    },
+    {
+      "bytes": 1299,
+      "path": "runs/proxy_lag1_20261212T082700Z/config/series.yaml",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "f9331ae175c2f6d866f4f2d34b9f177753e3a0d85e1ca94f7d6c4c5d9bc84a28"
+    },
+    {
+      "bytes": 19756,
+      "path": "runs/proxy_lag1_20261212T082700Z/predictions/model_selection.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "53b7018a824f7a8579d375b67038fa1c22c63eefaf41b18450adc83792b587a7"
+    },
+    {
+      "bytes": 3058416,
+      "path": "runs/proxy_lag1_20261212T082700Z/predictions/validation_candidates.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "55f9257875414a8943fefcc251b3784310bad14abb072ac631a32abd3b85c23e"
+    },
+    {
+      "bytes": 21357755,
+      "path": "runs/proxy_lag1_20261212T082700Z/predictions/predictions.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "0fa25411ff33ce9cfced4a929038480bb2be58df611ff5ee07297063dd46f4a1"
+    },
+    {
+      "bytes": 12402,
+      "path": "runs/proxy_lag1_20261212T082700Z/states/fit_summary.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "4183448c7d3d0531fa1d937fdd1d7d13e7826f5f498e8830869e660a26f9e7b6"
+    },
+    {
+      "bytes": 2666281,
+      "path": "runs/proxy_lag1_20261212T082700Z/states/state_probabilities.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "d8d4e1808569b757f374c1547c948c7576f7adc08166b6c6a5e35131db482818"
+    },
+    {
+      "bytes": 5917241,
+      "path": "runs/proxy_lag1_20261212T082700Z/backtest/daily_nav.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "6a147446736b5150dcdf9785115bfbffb0d778694414105560d018e515def0fc"
+    },
+    {
+      "bytes": 570502,
+      "path": "runs/proxy_lag1_20261212T082700Z/backtest/orders.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "3488b4e72c82146dc37325c6d66e615156836b02261bf6a41c8b84792abe9bf0"
+    },
+    {
+      "bytes": 658598,
+      "path": "runs/proxy_lag1_20261212T082700Z/backtest/cycle_returns.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "19a58536d6b52d415b8f27b49674f3dca6aaabb0492fdc78d9570636da67396b"
+    },
+    {
+      "bytes": 199951,
+      "path": "runs/proxy_lag1_20261212T082700Z/metrics/forecast_metrics.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "03887a933379374c4807d7ad37a8ff1f592e09cb2d84eeae2fb36c903a2a8f08"
+    },
+    {
+      "bytes": 16183,
+      "path": "runs/proxy_lag1_20261212T082700Z/metrics/paired_tests.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "472c9d77e0a21edca7dbd05ca2bbffc1f583a6a4b77997e0b34472475c20c6ea"
+    },
+    {
+      "bytes": 83408,
+      "path": "runs/proxy_lag1_20261212T082700Z/metrics/trade_metrics.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "46e282c37ba5e517dc37296f8d5adc2ca909d248bbdd2538871b67fab96ccf49"
+    },
+    {
+      "bytes": 504,
+      "path": "runs/proxy_lag1_20261212T082700Z/metrics/paired_trade_tests.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "4dc51940d9760ed2dab8d443226b3bd878f74d5c4a187e71de5ab02b772260ee"
+    },
+    {
+      "bytes": 9579,
+      "path": "runs/proxy_lag1_20261212T082700Z/metrics/state_semantics.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "a6a29803d35f7b6ea21b2529d947c9e642eab17c2f12530b909c5ded216e655a"
+    },
+    {
+      "bytes": 6824,
+      "path": "runs/proxy_lag1_20261212T082700Z/metrics/state_tests.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "7cd3fb23efad80cd80a73f028bb6ebf4b388c577fa25e81a1ecac2e410248f3e"
+    },
+    {
+      "bytes": 6327,
+      "path": "runs/proxy_lag1_20261212T082700Z/logs/independent_audit.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag1_20261212T082700Z",
+      "sha256": "e3abaf2fd365c1064c07b185098ff9491b3c39b08b1d3caf3f27d53a34cc7edb"
+    },
+    {
+      "bytes": 844,
+      "path": "runs/proxy_lag10_20261212T084027Z/run_metadata.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag10_20261212T084027Z",
+      "sha256": "f789945c94ffc4330dac681e13db03eda1c7c40b0723a1d7966090d36607398c"
+    },
+    {
+      "bytes": 183,
+      "path": "runs/proxy_lag10_20261212T084027Z/research_status.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag10_20261212T084027Z",
+      "sha256": "7638c4fcb3e0be4426b8c9dd20d3392aef310735d75ec9d6f836042626c00817"
+    },
+    {
+      "bytes": 1950,
+      "path": "runs/proxy_lag10_20261212T084027Z/config/base.yaml",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag10_20261212T084027Z",
+      "sha256": "495883a6d21e5f2a553c66996c73240fe33110d5caaba0ebcf6718ab8375b558"
+    },
+    {
+      "bytes": 1299,
+      "path": "runs/proxy_lag10_20261212T084027Z/config/series.yaml",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag10_20261212T084027Z",
+      "sha256": "f9331ae175c2f6d866f4f2d34b9f177753e3a0d85e1ca94f7d6c4c5d9bc84a28"
+    },
+    {
+      "bytes": 550,
+      "path": "runs/proxy_lag10_20261212T084027Z/predictions/model_selection.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag10_20261212T084027Z",
+      "sha256": "57b47695e03777146dd71bb1df66439c40bce06b685095c15392cd069c7a8096"
+    },
+    {
+      "bytes": 4666,
+      "path": "runs/proxy_lag10_20261212T084027Z/predictions/validation_candidates.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag10_20261212T084027Z",
+      "sha256": "52f292e20a01310abc0a51600a0ab879b7f68d3cdc5e1042089d210ea8a83739"
+    },
+    {
+      "bytes": 7595,
+      "path": "runs/proxy_lag10_20261212T084027Z/predictions/predictions.parquet",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag10_20261212T084027Z",
+      "sha256": "9f6f8a99d52b162bba47283d2d856f72177a974c4e8271d290e27528aa1c19f3"
+    },
+    {
+      "bytes": 3068,
+      "path": "runs/proxy_lag10_20261212T084027Z/states/fit_summary.csv",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag10_20261212T084027Z",
+      "sha256": "68a9640754fe89408bc17424177a56bf5302102ed99fe03775bd69aabb28a5cd"
+    },
+    {
+      "bytes": 5628,
+      "path": "runs/proxy_lag10_20261212T084027Z/logs/independent_audit.json",
+      "phase": "INVALIDATED_LOOKAHEAD_BIAS",
+      "run_id": "proxy_lag10_20261212T084027Z",
+      "sha256": "93217eb388b7f91388d700640b810f04d6a5c1d22b99235266ba0eb8a547a493"
+    },
+    {
+      "bytes": 813,
+      "path": "runs/proxy_20261212T121449Z/run_metadata.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "89c2311db28e752d15a69f9f085286b0fd90eaaa3ba78cd139bc59833b69b3e4"
+    },
+    {
+      "bytes": 186,
+      "path": "runs/proxy_20261212T121449Z/research_status.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "18158b004b7092e4e3d361c07b5508d5bb3e25b91f74616806ea7d1c2d7b4270"
+    },
+    {
+      "bytes": 1950,
+      "path": "runs/proxy_20261212T121449Z/config/base.yaml",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "495883a6d21e5f2a553c66996c73240fe33110d5caaba0ebcf6718ab8375b558"
+    },
+    {
+      "bytes": 1299,
+      "path": "runs/proxy_20261212T121449Z/config/series.yaml",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "f9331ae175c2f6d866f4f2d34b9f177753e3a0d85e1ca94f7d6c4c5d9bc84a28"
+    },
+    {
+      "bytes": 19759,
+      "path": "runs/proxy_20261212T121449Z/predictions/model_selection.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "9a7a20c8d945118e17aa4bcfae264260046eabc3fa1ef5c9889a605241722d55"
+    },
+    {
+      "bytes": 3343507,
+      "path": "runs/proxy_20261212T121449Z/predictions/validation_candidates.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "3430771e3a410294fdae6ff8a71b5f74d982636318f3613cf6c23e7dbed340da"
+    },
+    {
+      "bytes": 20615311,
+      "path": "runs/proxy_20261212T121449Z/predictions/predictions.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "97eeb142cb2a476762df6455fbce53f6ab0a4ea209b65dd208b82a7212110ebb"
+    },
+    {
+      "bytes": 12232,
+      "path": "runs/proxy_20261212T121449Z/states/fit_summary.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "257daa93654495f07f39a828e6d32123f62f75cee465941e8667f7609d62fdaf"
+    },
+    {
+      "bytes": 2661793,
+      "path": "runs/proxy_20261212T121449Z/states/state_probabilities.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "fc812d9d9d2732ee2d8f2edfa5d47dd745b036ce6a3ee388afc3fc72f3e1c736"
+    },
+    {
+      "bytes": 6122573,
+      "path": "runs/proxy_20261212T121449Z/backtest/daily_nav.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "5d42cdb72501ae97a166b6bfd78493ee542b45ad14dc4a8f1f132c4a6cf71f58"
+    },
+    {
+      "bytes": 593793,
+      "path": "runs/proxy_20261212T121449Z/backtest/orders.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "95b4fd7282b1491ddcc603975ff99f8eb48e5817be8370cc2bb161053b33af2b"
+    },
+    {
+      "bytes": 676753,
+      "path": "runs/proxy_20261212T121449Z/backtest/cycle_returns.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "451bb0e9da90d11dae9d67f7c81b3bdaeff4f87a4a9345453f57e6417ecdbd58"
+    },
+    {
+      "bytes": 40667,
+      "path": "runs/proxy_20261212T121449Z/backtest/momentum_inputs.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "b8636a681aa41e1092df030e306d2adca11d934521f2b2c1ce7b0d8025b72918"
+    },
+    {
+      "bytes": 243165,
+      "path": "runs/proxy_20261212T121449Z/metrics/forecast_metrics.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "e109a1564826b08f9a8d440f5938e66e3731ff92fd2be046535576c3d38ce9d5"
+    },
+    {
+      "bytes": 23602,
+      "path": "runs/proxy_20261212T121449Z/metrics/paired_tests.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "6eaf34d0dcf6e78904c7abbecb2a606aea2b6f6879dc74d585baeb00d770b341"
+    },
+    {
+      "bytes": 82372,
+      "path": "runs/proxy_20261212T121449Z/metrics/trade_metrics.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "c6efba6fe93a1101498c24cb1e6b5083f7762360f42cd7c75c9d07dcd58efb02"
+    },
+    {
+      "bytes": 1380,
+      "path": "runs/proxy_20261212T121449Z/metrics/paired_trade_tests.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "6ef49dc48b1f8a3dde1352e304d1c15f815b44082c9b52579d1e96693a0cfb69"
+    },
+    {
+      "bytes": 9584,
+      "path": "runs/proxy_20261212T121449Z/metrics/state_semantics.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "232e01c7f17a81ab4b2a6573b82abd14288d0b80fc25293f17e30d790e1c08b6"
+    },
+    {
+      "bytes": 6890,
+      "path": "runs/proxy_20261212T121449Z/metrics/state_tests.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "f511222eeb5c0de3c8d202a29666ecbedb1bdef7b5d7d4d531d5eb44d54f9336"
+    },
+    {
+      "bytes": 7804,
+      "path": "runs/proxy_20261212T121449Z/logs/independent_audit.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "146201133adb19a76f2cff3a3f055328a8b248f3df379ec86c1aaaa332dfe363"
+    },
+    {
+      "bytes": 883,
+      "path": "runs/proxy_20261212T121449Z/logs/mom_independent_reconstruction.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_20261212T121449Z",
+      "sha256": "d5210bf1d5f372954100fe0c0c2761c745e3f46f54980be554e1f31e5d24c361"
+    },
+    {
+      "bytes": 828,
+      "path": "runs/proxy_lag1_20261212T123700Z/run_metadata.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "80431d9c33ef456cc4829060a5bae82beff605f5ba84d6c72e7f39b5aba08ebd"
+    },
+    {
+      "bytes": 186,
+      "path": "runs/proxy_lag1_20261212T123700Z/research_status.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "18158b004b7092e4e3d361c07b5508d5bb3e25b91f74616806ea7d1c2d7b4270"
+    },
+    {
+      "bytes": 1950,
+      "path": "runs/proxy_lag1_20261212T123700Z/config/base.yaml",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "495883a6d21e5f2a553c66996c73240fe33110d5caaba0ebcf6718ab8375b558"
+    },
+    {
+      "bytes": 1299,
+      "path": "runs/proxy_lag1_20261212T123700Z/config/series.yaml",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "f9331ae175c2f6d866f4f2d34b9f177753e3a0d85e1ca94f7d6c4c5d9bc84a28"
+    },
+    {
+      "bytes": 19764,
+      "path": "runs/proxy_lag1_20261212T123700Z/predictions/model_selection.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "4f545e02016fede44d0dc35184e4dea3ec18660d930d5c984b1165d2018a94c0"
+    },
+    {
+      "bytes": 3413871,
+      "path": "runs/proxy_lag1_20261212T123700Z/predictions/validation_candidates.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "c49bb32b939c49310a06b630f88b49340f913216cebecdfb0ecfc6f5fbda821a"
+    },
+    {
+      "bytes": 22872534,
+      "path": "runs/proxy_lag1_20261212T123700Z/predictions/predictions.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "7ebf5082c39af1c63b3829fa9177339d61db67ab7f42196dfaff61d950e877f6"
+    },
+    {
+      "bytes": 12363,
+      "path": "runs/proxy_lag1_20261212T123700Z/states/fit_summary.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "a91c72ea2fd7cde2c4ba361f287db967d3f9ba750b6dfd001dd97e0ad31ffe68"
+    },
+    {
+      "bytes": 2666281,
+      "path": "runs/proxy_lag1_20261212T123700Z/states/state_probabilities.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "d8d4e1808569b757f374c1547c948c7576f7adc08166b6c6a5e35131db482818"
+    },
+    {
+      "bytes": 5994976,
+      "path": "runs/proxy_lag1_20261212T123700Z/backtest/daily_nav.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "87f343b177e20e7efb24c73eb2d751bb42f3afe1589da8c07c0392a3789bd309"
+    },
+    {
+      "bytes": 584613,
+      "path": "runs/proxy_lag1_20261212T123700Z/backtest/orders.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "2a3b5e8b6323ed31d8870bbeae2c357ed97b8a33606c04f8a397dd3a0d5ea988"
+    },
+    {
+      "bytes": 671302,
+      "path": "runs/proxy_lag1_20261212T123700Z/backtest/cycle_returns.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "1295121ef3d9d45005abb516460e7127567ee352f0cd303d9d30f7ccf1be3e54"
+    },
+    {
+      "bytes": 40667,
+      "path": "runs/proxy_lag1_20261212T123700Z/backtest/momentum_inputs.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "b8636a681aa41e1092df030e306d2adca11d934521f2b2c1ce7b0d8025b72918"
+    },
+    {
+      "bytes": 210694,
+      "path": "runs/proxy_lag1_20261212T123700Z/metrics/forecast_metrics.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "b419b38c8e6bab6cbec93ac4b4d63d3249d33508e2447e71e75145cf406de7e7"
+    },
+    {
+      "bytes": 23561,
+      "path": "runs/proxy_lag1_20261212T123700Z/metrics/paired_tests.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "cba0c4f134e62ff433964baf5e50a219458f0c83d4efe906e5c38260843f4089"
+    },
+    {
+      "bytes": 83476,
+      "path": "runs/proxy_lag1_20261212T123700Z/metrics/trade_metrics.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "c96d15bdb9ee0afbab68acec03d57e7706c491b0f7253a598140b296629f1cf8"
+    },
+    {
+      "bytes": 1379,
+      "path": "runs/proxy_lag1_20261212T123700Z/metrics/paired_trade_tests.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "6524a3a6d511faab6ac40ad7fe6dfdc238d18d19976abe19f6744ca0f50ad620"
+    },
+    {
+      "bytes": 9579,
+      "path": "runs/proxy_lag1_20261212T123700Z/metrics/state_semantics.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "a6a29803d35f7b6ea21b2529d947c9e642eab17c2f12530b909c5ded216e655a"
+    },
+    {
+      "bytes": 6824,
+      "path": "runs/proxy_lag1_20261212T123700Z/metrics/state_tests.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "7cd3fb23efad80cd80a73f028bb6ebf4b388c577fa25e81a1ecac2e410248f3e"
+    },
+    {
+      "bytes": 7824,
+      "path": "runs/proxy_lag1_20261212T123700Z/logs/independent_audit.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "409bd077970c82ced10e09947144c482afe23a9fc37d570ae3795538b2008eff"
+    },
+    {
+      "bytes": 888,
+      "path": "runs/proxy_lag1_20261212T123700Z/logs/mom_independent_reconstruction.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag1_20261212T123700Z",
+      "sha256": "286281634ef67b8d96be019906d8b900858bf5c12b8fd438c4bb8e171c149d23"
+    },
+    {
+      "bytes": 844,
+      "path": "runs/proxy_lag10_20261212T125344Z/run_metadata.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag10_20261212T125344Z",
+      "sha256": "7730af4b718e05a47e42d8d7e0c538e620b60d9e30bdc67d672c6ca31813cdd9"
+    },
+    {
+      "bytes": 183,
+      "path": "runs/proxy_lag10_20261212T125344Z/research_status.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag10_20261212T125344Z",
+      "sha256": "7638c4fcb3e0be4426b8c9dd20d3392aef310735d75ec9d6f836042626c00817"
+    },
+    {
+      "bytes": 1950,
+      "path": "runs/proxy_lag10_20261212T125344Z/config/base.yaml",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag10_20261212T125344Z",
+      "sha256": "495883a6d21e5f2a553c66996c73240fe33110d5caaba0ebcf6718ab8375b558"
+    },
+    {
+      "bytes": 1299,
+      "path": "runs/proxy_lag10_20261212T125344Z/config/series.yaml",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag10_20261212T125344Z",
+      "sha256": "f9331ae175c2f6d866f4f2d34b9f177753e3a0d85e1ca94f7d6c4c5d9bc84a28"
+    },
+    {
+      "bytes": 550,
+      "path": "runs/proxy_lag10_20261212T125344Z/predictions/model_selection.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag10_20261212T125344Z",
+      "sha256": "4bf86afb6bfe1f2721de4e84fc1d5ea41a3e4110face17fd9d7f327d82dd7d37"
+    },
+    {
+      "bytes": 4666,
+      "path": "runs/proxy_lag10_20261212T125344Z/predictions/validation_candidates.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag10_20261212T125344Z",
+      "sha256": "52f292e20a01310abc0a51600a0ab879b7f68d3cdc5e1042089d210ea8a83739"
+    },
+    {
+      "bytes": 8090,
+      "path": "runs/proxy_lag10_20261212T125344Z/predictions/predictions.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag10_20261212T125344Z",
+      "sha256": "ed8bacb26a1e44d0864044234ba22f7529b1ffb619f8cd1ec50505906938a6f2"
+    },
+    {
+      "bytes": 3063,
+      "path": "runs/proxy_lag10_20261212T125344Z/states/fit_summary.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag10_20261212T125344Z",
+      "sha256": "2ee0954a345d0f1d65dc722441aac84d17653a1825317ae28a4cc6dd0a44c675"
+    },
+    {
+      "bytes": 5822,
+      "path": "runs/proxy_lag10_20261212T125344Z/logs/independent_audit.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "proxy_lag10_20261212T125344Z",
+      "sha256": "ccc4f05927dc4be06564aeee9f4c331f81d427b6182be8d3a49a0e9162722e70"
+    },
+    {
+      "bytes": 807,
+      "path": "runs/pit_20261212T123847Z/run_metadata.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "077f34be42e6f2f55d7b0926cac6b77cfbbe9980cffc3da1f26857527fa06e4c"
+    },
+    {
+      "bytes": 188,
+      "path": "runs/pit_20261212T123847Z/research_status.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "58de1e728beddcc1a736e65db8b5d36b22082828a4897e74803c4f02b36d9417"
+    },
+    {
+      "bytes": 1950,
+      "path": "runs/pit_20261212T123847Z/config/base.yaml",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "495883a6d21e5f2a553c66996c73240fe33110d5caaba0ebcf6718ab8375b558"
+    },
+    {
+      "bytes": 1299,
+      "path": "runs/pit_20261212T123847Z/config/series.yaml",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "f9331ae175c2f6d866f4f2d34b9f177753e3a0d85e1ca94f7d6c4c5d9bc84a28"
+    },
+    {
+      "bytes": 20367,
+      "path": "runs/pit_20261212T123847Z/predictions/model_selection.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "9c68bbcfea07985487de349f6ce4caf3d23aa18266fe5c1727ded03ba9cf25c3"
+    },
+    {
+      "bytes": 2240630,
+      "path": "runs/pit_20261212T123847Z/predictions/validation_candidates.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "c0a02bfaecc346575c9215bfd72b7267a99551ff153aec8720054d5b41cfa6bf"
+    },
+    {
+      "bytes": 3130279,
+      "path": "runs/pit_20261212T123847Z/predictions/predictions.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "03ccf6c593df4aef8e455135757d8e893fd1c7a79d199e435a486d3f6f812c92"
+    },
+    {
+      "bytes": 12403,
+      "path": "runs/pit_20261212T123847Z/states/fit_summary.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "9b887ad87d500e06406720931067dc486f54a9675db54a9b36cb5f39ee73468b"
+    },
+    {
+      "bytes": 788619,
+      "path": "runs/pit_20261212T123847Z/states/state_probabilities.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "7288c938e59d2bd6db6042286f7adac870c601fc78a2a4b71ceb6c5c9fb3b091"
+    },
+    {
+      "bytes": 6216635,
+      "path": "runs/pit_20261212T123847Z/backtest/daily_nav.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "523ffaeada7f8abb2f5a8da8e86ffb49cbc30830d5245085d9b852cb1c24bf1d"
+    },
+    {
+      "bytes": 564157,
+      "path": "runs/pit_20261212T123847Z/backtest/orders.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "5fc9301d66ed97e291ef9ab6c821bce2fc75d086434f24d86be1f62c0935df63"
+    },
+    {
+      "bytes": 681433,
+      "path": "runs/pit_20261212T123847Z/backtest/cycle_returns.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "5225e0d43c685582390dc117ab8b3250767c0d05d0022eaba510c5958b796c7a"
+    },
+    {
+      "bytes": 40667,
+      "path": "runs/pit_20261212T123847Z/backtest/momentum_inputs.parquet",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "b8636a681aa41e1092df030e306d2adca11d934521f2b2c1ce7b0d8025b72918"
+    },
+    {
+      "bytes": 234766,
+      "path": "runs/pit_20261212T123847Z/metrics/forecast_metrics.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "514ca2aa7da9787d5d677c81a6caacdc5a52c004f393220dd78f3ee27c130ff8"
+    },
+    {
+      "bytes": 23586,
+      "path": "runs/pit_20261212T123847Z/metrics/paired_tests.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "127a98c6eba00b15e8d82e01a58b24847d54f6acf93d1e515a19b627340b17d6"
+    },
+    {
+      "bytes": 84134,
+      "path": "runs/pit_20261212T123847Z/metrics/trade_metrics.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "6514765f38904af1aa169d82d6e12765965fad908075356c464e265c7f6bdad1"
+    },
+    {
+      "bytes": 1311,
+      "path": "runs/pit_20261212T123847Z/metrics/paired_trade_tests.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "8d75162e78b5513e0cc3afca466165f5eb3470ec7ba562408794c57f4dc72dfc"
+    },
+    {
+      "bytes": 5990,
+      "path": "runs/pit_20261212T123847Z/metrics/state_semantics.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "eb0fdb7c3eb0e333a2e71cd436ff56ec3836282fa5036b0d33c4187d860395aa"
+    },
+    {
+      "bytes": 4860,
+      "path": "runs/pit_20261212T123847Z/metrics/state_tests.csv",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "f6a546c1a5676b784f1797d680c09f9d83ec4f267c69335107b52b20510303b7"
+    },
+    {
+      "bytes": 16261,
+      "path": "runs/pit_20261212T123847Z/logs/independent_audit.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "335c0b4516580160b9b27352d1036f75de9b1b4b891b4a5574556077b355a7d0"
+    },
+    {
+      "bytes": 881,
+      "path": "runs/pit_20261212T123847Z/logs/mom_independent_reconstruction.json",
+      "phase": "P0_REPAIRED",
+      "run_id": "pit_20261212T123847Z",
+      "sha256": "40085caeebab80e2e29322b374f1f5d2855039a7d2eeeea5eb394216a0e0ed92"
+    }
+  ],
+  "data_manifests": [
+    {
+      "bytes": 486454,
+      "path": "data/manifests/sources.jsonl",
+      "sha256": "189dd783715dcad6d0b2a3371ba662eb0dd7507cc48e64675702d70169adbdce"
+    },
+    {
+      "bytes": 17084,
+      "path": "data/manifests/active_proxy.json",
+      "sha256": "765f954b9ee4835868ed95739b258db9aa6757db30f11e8c52bf5260dc014a9b"
+    },
+    {
+      "bytes": 20929,
+      "path": "data/manifests/active_pit.json",
+      "sha256": "071164d5bf707710ae6f2c8e65bc85910f8ffe32b32abd335a500be0b680aed0"
+    },
+    {
+      "bytes": 9616,
+      "path": "data/manifests/alfred_verification_audit.json",
+      "sha256": "2ac9a23bf5e4eba5733aceac670a124d735d67fc368dd3c0ebe5415ee275a060"
+    },
+    {
+      "bytes": 37573,
+      "path": "data/manifests/data_audit_proxy.csv",
+      "sha256": "00d78c0be30ca3fda3cac70680c2d373e7dc07c3f0ec31bd7b9e5faa6bd7db1c"
+    },
+    {
+      "bytes": 33094,
+      "path": "data/manifests/data_audit_pit.csv",
+      "sha256": "5e7a6a4209b682205890a18bffc35f93375faf33a9e1598bc7c57a1e6546db6a"
+    },
+    {
+      "bytes": 39164,
+      "path": "data/manifests/data_audit_proxy_lag1.csv",
+      "sha256": "c7b1dc23f10e4e072c52e0b976da0b39d6e06daf9826710005de50540206594c"
+    },
+    {
+      "bytes": 40322,
+      "path": "data/manifests/data_audit_proxy_lag10.csv",
+      "sha256": "57217622df8b3f5a8c346723671081ccd95fe60925d19ceeb2bda55b3d3a3132"
+    }
+  ],
+  "freeze_tag": "p0-lookahead-invalidated-8b3752f",
+  "generated_at_utc": "2026-12-12T15:49:10.719197+00:00",
+  "git_commit": "d1ed4d39fd1ae62e7c39573b9018bd84866f9230",
+  "invalidated_commit": "8b3752fd8b4afaca85c104e4bed69f113220de70",
+  "run_pairs": {
+    "proxy_20261212T081505Z": "proxy_20261212T121449Z",
+    "proxy_lag10_20261212T084027Z": "proxy_lag10_20261212T125344Z",
+    "proxy_lag1_20261212T082700Z": "proxy_lag1_20261212T123700Z"
+  }
+}

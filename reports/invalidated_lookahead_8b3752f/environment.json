@@ -1,0 +1,13 @@
+{
+  "cpu_count": 8,
+  "execution_status": "PARTIAL",
+  "generated_at_utc": "2026-12-12T08:44:28.054539+00:00",
+  "machine": "arm64",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.11.15 (main, Apr  7 2026, 20:41:15) [Clang 22.1.1 ]",
+  "runs": [
+    "proxy_20261212T081505Z",
+    "proxy_lag10_20261212T084027Z",
+    "proxy_lag1_20261212T082700Z"
+  ]
+}

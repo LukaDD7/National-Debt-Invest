@@ -1,0 +1,10 @@
+{
+  "config_sha256": "495883a6d21e5f2a553c66996c73240fe33110d5caaba0ebcf6718ab8375b558",
+  "created_at_utc": "2026-12-12T12:55:21.824064+00:00",
+  "git_commit": "fb101e4cf0f53ef0c41ba01bd057f3ffc0e3771a",
+  "selection": {},
+  "selection_rule": "minimum pooled 2014-2016 MSE; ties prefer stronger Ridge regularization or fewer trees",
+  "series_sha256": "f9331ae175c2f6d866f4f2d34b9f177753e3a0d85e1ca94f7d6c4c5d9bc84a28",
+  "track": "proxy_lag10",
+  "validation_candidates_sha256": "52f292e20a01310abc0a51600a0ab879b7f68d3cdc5e1042089d210ea8a83739"
+}

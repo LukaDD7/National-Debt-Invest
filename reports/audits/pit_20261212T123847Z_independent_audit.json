@@ -1,0 +1,592 @@
+{
+  "alfred_verification_checks": [
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "status": "BOTH_MISSING",
+      "value_match": true
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "status": "BOTH_MISSING",
+      "value_match": true
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "status": "BOTH_MISSING",
+      "value_match": true
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": true,
+      "source_id": "DFII10",
+      "status": "BOTH_MISSING",
+      "value_match": true
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DFII10",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DFII10",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DFII10",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DFII10",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS10",
+      "status": "BOTH_MISSING",
+      "value_match": true
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS10",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS10",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS10",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS10",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS2",
+      "status": "BOTH_MISSING",
+      "value_match": true
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS2",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS2",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS2",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS2",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS30",
+      "status": "BOTH_MISSING",
+      "value_match": true
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS30",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS30",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS30",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS30",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS3MO",
+      "status": "BOTH_MISSING",
+      "value_match": true
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS3MO",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS3MO",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS3MO",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "DGS3MO",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": true,
+      "source_id": "T10YIE",
+      "status": "BOTH_MISSING",
+      "value_match": true
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "T10YIE",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "T10YIE",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "T10YIE",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "T10YIE",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": true,
+      "source_id": "T5YIE",
+      "status": "BOTH_MISSING",
+      "value_match": true
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "T5YIE",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "T5YIE",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "T5YIE",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "T5YIE",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2007-01-15",
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "status": "BOTH_MISSING",
+      "value_match": true
+    },
+    {
+      "observation_date": "2010-01-15",
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2015-01-15",
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2020-01-15",
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "status": "MATCH",
+      "value_match": true
+    },
+    {
+      "observation_date": "2025-01-15",
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "status": "MATCH",
+      "value_match": true
+    }
+  ],
+  "alfred_verification_errors": 0,
+  "audit_model": "M8",
+  "availability_errors": 0,
+  "etf_date_windows": {
+    "availability_date_errors": 0,
+    "component_max_errors": 0,
+    "feature_rows": 5269,
+    "run_id": "pit_20261212T123847Z",
+    "window_mismatches": 0
+  },
+  "etf_future_invariance": {
+    "decision_date": "2017-01-03",
+    "fixed_model_predictions": 706,
+    "max_fixed_model_prediction_change": 0.0,
+    "max_momentum_change": 0.0,
+    "momentum_dates": 2770,
+    "past_feature_rows": 2770,
+    "prefix_equivalence": "PASS",
+    "run_id": "pit_20261212T123847Z"
+  },
+  "forbidden_feature_columns": [],
+  "freeze_order_valid": true,
+  "frozen_hash_match": true,
+  "future_invariance": {
+    "max_past_probability_change": 0.0
+  },
+  "invalid_positions": 0,
+  "main_hmm_audit_fold": 2017,
+  "mom_independent_reconstruction": {
+    "method": "Independent raw Close/Open/distribution returns, date-reindexed signals, independently generated targets and NAV; production positions were not inputs",
+    "run_id": "pit_20261212T123847Z",
+    "splits": [
+      {
+        "decisions": 452,
+        "independent_trade_count": 100,
+        "max_nav_absolute_error": 0.0,
+        "max_signal_absolute_error": 0.0,
+        "nav_days": 2261,
+        "production_trade_count": 100,
+        "split": "historical_oos",
+        "status": "PASS",
+        "window_audit_mismatches": 0
+      },
+      {
+        "decisions": 47,
+        "independent_trade_count": 16,
+        "max_nav_absolute_error": 0.0,
+        "max_signal_absolute_error": 0.0,
+        "nav_days": 236,
+        "production_trade_count": 16,
+        "split": "review_2026",
+        "status": "PASS",
+        "window_audit_mismatches": 0
+      }
+    ],
+    "status": "PASS",
+    "tolerance_nav_absolute": 1e-07
+  },
+  "nav_ledger": {
+    "days": 2261,
+    "max_fee_absolute_error": 0.0,
+    "max_nav_absolute_error": 0.0,
+    "max_open_absolute_error": 0.0,
+    "model": "M8",
+    "tolerance": 1e-07
+  },
+  "nonpositive_nav": 0,
+  "prediction_date_errors": 0,
+  "raw_hashes": [
+    {
+      "actual": "6055de9601adb95d86482f51a34cf70286f4dddf0739a5eb19cb5137556eecb1",
+      "expected": "6055de9601adb95d86482f51a34cf70286f4dddf0739a5eb19cb5137556eecb1",
+      "match": true,
+      "source_id": "CPIAUCSL"
+    },
+    {
+      "actual": "fd6d4a20a8b1c9bca7c11b46d99b5aa0deb8d6093427a4821cb8f22e2212ffa3",
+      "expected": "fd6d4a20a8b1c9bca7c11b46d99b5aa0deb8d6093427a4821cb8f22e2212ffa3",
+      "match": true,
+      "page_count": 6,
+      "source_id": "DCOILBRENTEU"
+    },
+    {
+      "actual": "22ab6c607d749c46f28f8ef219ef82893a6e3ec57cf1ac30a51b24e8472f3432",
+      "expected": "22ab6c607d749c46f28f8ef219ef82893a6e3ec57cf1ac30a51b24e8472f3432",
+      "match": true,
+      "page_count": 6,
+      "source_id": "DCOILWTICO"
+    },
+    {
+      "actual": "29aeae8c3c411c8698e6b771e72243cf1d8776bb6e7a7e6d725f104d5c847c8b",
+      "expected": "29aeae8c3c411c8698e6b771e72243cf1d8776bb6e7a7e6d725f104d5c847c8b",
+      "match": true,
+      "page_count": 6,
+      "source_id": "DEXUSEU"
+    },
+    {
+      "actual": "5cc67fa16dc7f442215dbc1bdcdbbc45310df926551b0f9ed09881525816cef6",
+      "expected": "5cc67fa16dc7f442215dbc1bdcdbbc45310df926551b0f9ed09881525816cef6",
+      "match": true,
+      "page_count": 77,
+      "source_id": "DFII10"
+    },
+    {
+      "actual": "9ca76aef3ddc32e74cb9476200529d9e8fd478b3ed36cde5811f1f7c2d653afa",
+      "expected": "9ca76aef3ddc32e74cb9476200529d9e8fd478b3ed36cde5811f1f7c2d653afa",
+      "match": true,
+      "page_count": 77,
+      "source_id": "DGS10"
+    },
+    {
+      "actual": "eccd4e66fae261a68d6948be7dff4b3d05ef5a90693fa6ec553cba7d4d0d2cd0",
+      "expected": "eccd4e66fae261a68d6948be7dff4b3d05ef5a90693fa6ec553cba7d4d0d2cd0",
+      "match": true,
+      "page_count": 77,
+      "source_id": "DGS2"
+    },
+    {
+      "actual": "eeebcf5cf0ce38e4713f6242ad009dcae8e18ef1935b53dd8e09242350ee145f",
+      "expected": "eeebcf5cf0ce38e4713f6242ad009dcae8e18ef1935b53dd8e09242350ee145f",
+      "match": true,
+      "page_count": 77,
+      "source_id": "DGS30"
+    },
+    {
+      "actual": "b21af9c5311cba0eb76bcb39683c0b4c3bef8c2bb7825abfeb1bf77f8b968f9e",
+      "expected": "b21af9c5311cba0eb76bcb39683c0b4c3bef8c2bb7825abfeb1bf77f8b968f9e",
+      "match": true,
+      "page_count": 77,
+      "source_id": "DGS3MO"
+    },
+    {
+      "actual": "25efa1b0e12f760a440f52ea1dec977ff22b7fd1ae528f21b23ae9f88aec791a",
+      "expected": "25efa1b0e12f760a440f52ea1dec977ff22b7fd1ae528f21b23ae9f88aec791a",
+      "match": true,
+      "source_id": "INDPRO"
+    },
+    {
+      "actual": "6920598ae519e0cc79b2b5fbbf9619638fd1f9e20a704e2ddae8fb115fa35ecf",
+      "expected": "6920598ae519e0cc79b2b5fbbf9619638fd1f9e20a704e2ddae8fb115fa35ecf",
+      "match": true,
+      "source_id": "SPY"
+    },
+    {
+      "actual": "433e517de08ec1d5909c64a7d9284d97ffb698f3d4945be36aa659bf6fd74695",
+      "expected": "433e517de08ec1d5909c64a7d9284d97ffb698f3d4945be36aa659bf6fd74695",
+      "match": true,
+      "source_id": "SPY:parquet_path"
+    },
+    {
+      "actual": "9037b2ed3b5c24255eee5dbf97605c7556fe04e1148eb439cba3278dfcbe59b3",
+      "expected": "9037b2ed3b5c24255eee5dbf97605c7556fe04e1148eb439cba3278dfcbe59b3",
+      "match": true,
+      "page_count": 60,
+      "source_id": "T10YIE"
+    },
+    {
+      "actual": "2958d70c1a15d9962d94e0f8f88be52cd88e20f5267abbb3667901fc87cebb0e",
+      "expected": "2958d70c1a15d9962d94e0f8f88be52cd88e20f5267abbb3667901fc87cebb0e",
+      "match": true,
+      "page_count": 60,
+      "source_id": "T5YIE"
+    },
+    {
+      "actual": "5fa8b2c5790b6e475555f16a9466192f48309740c7227e950a652cfdca2f94d0",
+      "expected": "5fa8b2c5790b6e475555f16a9466192f48309740c7227e950a652cfdca2f94d0",
+      "match": true,
+      "source_id": "TLT"
+    },
+    {
+      "actual": "32b8942f9e2461ddf65a786f9e9bafe98abbb1afd41914e0dccf0d173ecdcb1d",
+      "expected": "32b8942f9e2461ddf65a786f9e9bafe98abbb1afd41914e0dccf0d173ecdcb1d",
+      "match": true,
+      "source_id": "TLT:parquet_path"
+    },
+    {
+      "actual": "1759560d3ec619681557e718c33164939bae597bfd7e898189e0c5318e47dd69",
+      "expected": "1759560d3ec619681557e718c33164939bae597bfd7e898189e0c5318e47dd69",
+      "match": true,
+      "page_count": 70,
+      "source_id": "VIXCLS"
+    }
+  ],
+  "real_filter": {
+    "fold": 2017,
+    "likelihood_error": 1.2732925824820995e-11,
+    "likelihood_tolerance": 0.09671780772207639,
+    "max_prefix_error": 7.331912854624534e-13,
+    "prefixes_tested": 20
+  },
+  "reproducibility": {
+    "fold": 2017,
+    "max_nav_difference": 0.0,
+    "max_prediction_difference": 0.0,
+    "model": "M8",
+    "n_predictions": 236
+  },
+  "run_id": "pit_20261212T123847Z",
+  "secret_leaks": [],
+  "status": "PASS",
+  "stream_date_errors": 0,
+  "training_maturity_failures": 0,
+  "validation_hash_match": true
+}

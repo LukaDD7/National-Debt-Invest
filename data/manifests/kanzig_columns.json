@@ -1,0 +1,36 @@
+{
+  "file": "data/raw/external/oilsupplynews_repo/oilSupplyNewsShocks_2025M12.xlsx",
+  "daily_columns": [
+    "Date/Contract",
+    "Front",
+    "1M",
+    "2M",
+    "3M",
+    "4M",
+    "5M",
+    "6M",
+    "7M",
+    "8M",
+    "9M",
+    "10M",
+    "11M",
+    "12M",
+    "PC",
+    "observation_date",
+    "month"
+  ],
+  "monthly_columns": [
+    "Date",
+    "Oil supply surprise series",
+    "Oil supply news shock",
+    "month"
+  ],
+  "daily_rows": 169,
+  "monthly_rows": 612,
+  "Front": "Front-contract daily oil supply surprise on source event rows; sign retained as supplied",
+  "PC": "Principal-component column supplied in Daily sheet; not mixed with VAR shock",
+  "Oil supply surprise series": "Monthly aggregation supplied by author",
+  "Oil supply news shock": "Separate monthly VAR-based shock supplied by author",
+  "non_event_control": "Not constructed; source Daily sheet contains event rows and absent dates are not zeros",
+  "units": "Source surprise/shock units retained; no economic sign reversal applied"
+}

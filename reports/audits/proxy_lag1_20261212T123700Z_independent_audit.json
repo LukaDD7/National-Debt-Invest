@@ -1,0 +1,225 @@
+{
+  "alfred_verification_checks": [],
+  "alfred_verification_errors": 0,
+  "audit_model": "M8",
+  "availability_errors": 0,
+  "etf_date_windows": {
+    "availability_date_errors": 0,
+    "component_max_errors": 0,
+    "feature_rows": 5269,
+    "run_id": "proxy_lag1_20261212T123700Z",
+    "window_mismatches": 0
+  },
+  "etf_future_invariance": {
+    "decision_date": "2017-01-03",
+    "fixed_model_predictions": 2748,
+    "max_fixed_model_prediction_change": 0.0,
+    "max_momentum_change": 0.0,
+    "momentum_dates": 2770,
+    "past_feature_rows": 2770,
+    "prefix_equivalence": "PASS",
+    "run_id": "proxy_lag1_20261212T123700Z"
+  },
+  "forbidden_feature_columns": [],
+  "freeze_order_valid": true,
+  "frozen_hash_match": true,
+  "future_invariance": {
+    "max_past_probability_change": 0.0
+  },
+  "invalid_positions": 0,
+  "main_hmm_audit_fold": 2017,
+  "mom_independent_reconstruction": {
+    "method": "Independent raw Close/Open/distribution returns, date-reindexed signals, independently generated targets and NAV; production positions were not inputs",
+    "run_id": "proxy_lag1_20261212T123700Z",
+    "splits": [
+      {
+        "decisions": 452,
+        "independent_trade_count": 100,
+        "max_nav_absolute_error": 0.0,
+        "max_signal_absolute_error": 0.0,
+        "nav_days": 2261,
+        "production_trade_count": 100,
+        "split": "historical_oos",
+        "status": "PASS",
+        "window_audit_mismatches": 0
+      },
+      {
+        "decisions": 47,
+        "independent_trade_count": 16,
+        "max_nav_absolute_error": 0.0,
+        "max_signal_absolute_error": 0.0,
+        "nav_days": 236,
+        "production_trade_count": 16,
+        "split": "review_2026",
+        "status": "PASS",
+        "window_audit_mismatches": 0
+      }
+    ],
+    "status": "PASS",
+    "tolerance_nav_absolute": 1e-07
+  },
+  "nav_ledger": {
+    "days": 2261,
+    "max_fee_absolute_error": 0.0,
+    "max_nav_absolute_error": 0.0,
+    "max_open_absolute_error": 0.0,
+    "model": "M8",
+    "tolerance": 1e-07
+  },
+  "nonpositive_nav": 0,
+  "prediction_date_errors": 0,
+  "raw_hashes": [
+    {
+      "actual": "6055de9601adb95d86482f51a34cf70286f4dddf0739a5eb19cb5137556eecb1",
+      "expected": "6055de9601adb95d86482f51a34cf70286f4dddf0739a5eb19cb5137556eecb1",
+      "match": true,
+      "source_id": "CPIAUCSL"
+    },
+    {
+      "actual": "4593441ec9f4d927b9a464a24bad3c9c31e7e5571cae4ef802a7549ff68b5472",
+      "expected": "4593441ec9f4d927b9a464a24bad3c9c31e7e5571cae4ef802a7549ff68b5472",
+      "match": true,
+      "source_id": "DCOILBRENTEU"
+    },
+    {
+      "actual": "82725c0360ad0807e7bfd5c759aca72059acea584e9606d6b0ead7eba809bc06",
+      "expected": "82725c0360ad0807e7bfd5c759aca72059acea584e9606d6b0ead7eba809bc06",
+      "match": true,
+      "source_id": "DCOILWTICO"
+    },
+    {
+      "actual": "d35cb17480cef81161ca3438e1cbac078124442dffab4705c4c03ec1ea1920a1",
+      "expected": "d35cb17480cef81161ca3438e1cbac078124442dffab4705c4c03ec1ea1920a1",
+      "match": true,
+      "source_id": "DEXUSEU"
+    },
+    {
+      "actual": "ae5a7c6853916d94907b0201cd2568382e757a8831683dc0f7ecf65a8f410b63",
+      "expected": "ae5a7c6853916d94907b0201cd2568382e757a8831683dc0f7ecf65a8f410b63",
+      "match": true,
+      "source_id": "DFII10"
+    },
+    {
+      "actual": "75662c47531ac8b198ec07806a2e3cc15a37e8b7400afa4b7c7fa66b2abf5007",
+      "expected": "75662c47531ac8b198ec07806a2e3cc15a37e8b7400afa4b7c7fa66b2abf5007",
+      "match": true,
+      "source_id": "DGS10"
+    },
+    {
+      "actual": "00af63d000008e1f567cc517ad432d8c7ed81ad9e4a10a26cab1e2d0af0b8bba",
+      "expected": "00af63d000008e1f567cc517ad432d8c7ed81ad9e4a10a26cab1e2d0af0b8bba",
+      "match": true,
+      "source_id": "DGS2"
+    },
+    {
+      "actual": "94c50e325a1436ded20bd82ea85e6f4fde05c1fe99fd294a20b1ab37aa7a1329",
+      "expected": "94c50e325a1436ded20bd82ea85e6f4fde05c1fe99fd294a20b1ab37aa7a1329",
+      "match": true,
+      "source_id": "DGS30"
+    },
+    {
+      "actual": "5ae87d1bef67c86d3ad057a0f3a67e4484557625b144377d8e2d43e2d526d2ae",
+      "expected": "5ae87d1bef67c86d3ad057a0f3a67e4484557625b144377d8e2d43e2d526d2ae",
+      "match": true,
+      "source_id": "DGS3MO"
+    },
+    {
+      "actual": "58eaf3f1041e6037e1db8a77ba7756a2543ae9c53d610a6aba4a6817acfdb986",
+      "expected": "58eaf3f1041e6037e1db8a77ba7756a2543ae9c53d610a6aba4a6817acfdb986",
+      "match": true,
+      "source_id": "EIA_COMMERCIAL_STOCKS"
+    },
+    {
+      "actual": "dc399124e62cf483ae44da5ec4fbce814420cb895d9cd4e00528a6ab6d12da34",
+      "expected": "dc399124e62cf483ae44da5ec4fbce814420cb895d9cd4e00528a6ab6d12da34",
+      "match": true,
+      "source_id": "EIA_WEEKLY_PAGE"
+    },
+    {
+      "actual": "25efa1b0e12f760a440f52ea1dec977ff22b7fd1ae528f21b23ae9f88aec791a",
+      "expected": "25efa1b0e12f760a440f52ea1dec977ff22b7fd1ae528f21b23ae9f88aec791a",
+      "match": true,
+      "source_id": "INDPRO"
+    },
+    {
+      "actual": "2455519985ef940baabe54d686b860f09de38079b44585629e73b96f611cda48",
+      "expected": "2455519985ef940baabe54d686b860f09de38079b44585629e73b96f611cda48",
+      "match": true,
+      "source_id": "ISHARES_TLT_PAGE"
+    },
+    {
+      "actual": "8aa80042f84071ea310b3c2f604b177aed57ee7575e6a18aed5b8ad52ec353de",
+      "expected": "8aa80042f84071ea310b3c2f604b177aed57ee7575e6a18aed5b8ad52ec353de",
+      "match": true,
+      "source_id": "KANZIG"
+    },
+    {
+      "actual": "6920598ae519e0cc79b2b5fbbf9619638fd1f9e20a704e2ddae8fb115fa35ecf",
+      "expected": "6920598ae519e0cc79b2b5fbbf9619638fd1f9e20a704e2ddae8fb115fa35ecf",
+      "match": true,
+      "source_id": "SPY"
+    },
+    {
+      "actual": "433e517de08ec1d5909c64a7d9284d97ffb698f3d4945be36aa659bf6fd74695",
+      "expected": "433e517de08ec1d5909c64a7d9284d97ffb698f3d4945be36aa659bf6fd74695",
+      "match": true,
+      "source_id": "SPY:parquet_path"
+    },
+    {
+      "actual": "f90602819ea64d106d14036e1bb232ed1c01a7e6f3bcb17d60344f324364e6b0",
+      "expected": "f90602819ea64d106d14036e1bb232ed1c01a7e6f3bcb17d60344f324364e6b0",
+      "match": true,
+      "source_id": "SSGA_SPY_PAGE"
+    },
+    {
+      "actual": "2c55d5883610e1c13cdf0e97e78a6fe0d946e48638f74c3579eacca941013344",
+      "expected": "2c55d5883610e1c13cdf0e97e78a6fe0d946e48638f74c3579eacca941013344",
+      "match": true,
+      "source_id": "T10YIE"
+    },
+    {
+      "actual": "4920e3b8ede9c21c9cbdd3cdf026f23ade3dd61c3dffa3e935672a1cb1b0a210",
+      "expected": "4920e3b8ede9c21c9cbdd3cdf026f23ade3dd61c3dffa3e935672a1cb1b0a210",
+      "match": true,
+      "source_id": "T5YIE"
+    },
+    {
+      "actual": "5fa8b2c5790b6e475555f16a9466192f48309740c7227e950a652cfdca2f94d0",
+      "expected": "5fa8b2c5790b6e475555f16a9466192f48309740c7227e950a652cfdca2f94d0",
+      "match": true,
+      "source_id": "TLT"
+    },
+    {
+      "actual": "32b8942f9e2461ddf65a786f9e9bafe98abbb1afd41914e0dccf0d173ecdcb1d",
+      "expected": "32b8942f9e2461ddf65a786f9e9bafe98abbb1afd41914e0dccf0d173ecdcb1d",
+      "match": true,
+      "source_id": "TLT:parquet_path"
+    },
+    {
+      "actual": "a8c1b17115488b099537c49c04fdeaf85ae13eb10bf3eda771a85599d5d377b6",
+      "expected": "a8c1b17115488b099537c49c04fdeaf85ae13eb10bf3eda771a85599d5d377b6",
+      "match": true,
+      "source_id": "VIXCLS"
+    }
+  ],
+  "real_filter": {
+    "fold": 2017,
+    "likelihood_error": 2.510205376893282e-10,
+    "likelihood_tolerance": 0.2797086637743207,
+    "max_prefix_error": 9.213740881364174e-13,
+    "prefixes_tested": 80
+  },
+  "reproducibility": {
+    "fold": 2017,
+    "max_nav_difference": 0.0,
+    "max_prediction_difference": 0.0,
+    "model": "M8",
+    "n_predictions": 245
+  },
+  "run_id": "proxy_lag1_20261212T123700Z",
+  "secret_leaks": [],
+  "status": "PASS",
+  "stream_date_errors": 0,
+  "training_maturity_failures": 0,
+  "validation_hash_match": true
+}

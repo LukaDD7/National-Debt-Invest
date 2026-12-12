@@ -1,0 +1,350 @@
+{
+  "blocking_count": 1,
+  "check_count": 20,
+  "checks": [
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": null,
+      "observation_date": "2007-01-15",
+      "partitioned_first_nonmissing": null,
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2010-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2011-04-06",
+        "value": "77.96"
+      },
+      "observation_date": "2010-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2010-01-15",
+        "realtime_end": "2011-12-31",
+        "realtime_start": "2011-04-06",
+        "value": "77.96"
+      },
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2015-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2015-01-22",
+        "value": "46.37"
+      },
+      "observation_date": "2015-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2015-01-15",
+        "realtime_end": "2015-12-31",
+        "realtime_start": "2015-01-22",
+        "value": "46.37"
+      },
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2020-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2020-01-23",
+        "value": "57.86"
+      },
+      "observation_date": "2020-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2020-01-15",
+        "realtime_end": "2020-12-31",
+        "realtime_start": "2020-01-23",
+        "value": "57.86"
+      },
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2025-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2025-01-23",
+        "value": "80.73"
+      },
+      "observation_date": "2025-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2025-01-15",
+        "realtime_end": "2025-12-31",
+        "realtime_start": "2025-01-23",
+        "value": "80.73"
+      },
+      "realtime_start_match": true,
+      "source_id": "DCOILWTICO",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": null,
+      "observation_date": "2007-01-15",
+      "partitioned_first_nonmissing": null,
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2010-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2011-04-06",
+        "value": "76.85"
+      },
+      "observation_date": "2010-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2010-01-15",
+        "realtime_end": "2011-12-31",
+        "realtime_start": "2011-04-06",
+        "value": "76.85"
+      },
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2015-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2015-01-22",
+        "value": "47.66"
+      },
+      "observation_date": "2015-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2015-01-15",
+        "realtime_end": "2015-12-31",
+        "realtime_start": "2015-01-22",
+        "value": "47.66"
+      },
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2020-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2020-01-23",
+        "value": "63.29"
+      },
+      "observation_date": "2020-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2020-01-15",
+        "realtime_end": "2020-12-31",
+        "realtime_start": "2020-01-23",
+        "value": "63.29"
+      },
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2025-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2025-01-23",
+        "value": "83.48"
+      },
+      "observation_date": "2025-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2025-01-15",
+        "realtime_end": "2025-12-31",
+        "realtime_start": "2025-01-23",
+        "value": "83.48"
+      },
+      "realtime_start_match": true,
+      "source_id": "DCOILBRENTEU",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": null,
+      "observation_date": "2007-01-15",
+      "partitioned_first_nonmissing": null,
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "value_match": true
+    },
+    {
+      "blocking": true,
+      "full_realtime_first_nonmissing": {
+        "date": "2010-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2010-01-22",
+        "value": "1.4376"
+      },
+      "observation_date": "2010-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2010-01-15",
+        "realtime_end": "2014-12-31",
+        "realtime_start": "2014-01-01",
+        "value": "1.4376"
+      },
+      "realtime_start_match": false,
+      "source_id": "DEXUSEU",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2015-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2015-01-20",
+        "value": "1.1598"
+      },
+      "observation_date": "2015-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2015-01-15",
+        "realtime_end": "2015-12-31",
+        "realtime_start": "2015-01-20",
+        "value": "1.1598"
+      },
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2020-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2020-01-21",
+        "value": "1.116"
+      },
+      "observation_date": "2020-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2020-01-15",
+        "realtime_end": "2020-12-31",
+        "realtime_start": "2020-01-21",
+        "value": "1.116"
+      },
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2025-01-15",
+        "realtime_end": "2026-12-11",
+        "realtime_start": "2025-01-21",
+        "value": "1.0282"
+      },
+      "observation_date": "2025-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2025-01-15",
+        "realtime_end": "2025-12-31",
+        "realtime_start": "2025-01-21",
+        "value": "1.0282"
+      },
+      "realtime_start_match": true,
+      "source_id": "DEXUSEU",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": null,
+      "observation_date": "2007-01-15",
+      "partitioned_first_nonmissing": null,
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2010-01-15",
+        "realtime_end": "2010-12-31",
+        "realtime_start": "2010-11-22",
+        "value": "17.91"
+      },
+      "observation_date": "2010-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2010-01-15",
+        "realtime_end": "2010-12-31",
+        "realtime_start": "2010-11-22",
+        "value": "17.91"
+      },
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2015-01-15",
+        "realtime_end": "2015-12-31",
+        "realtime_start": "2015-01-16",
+        "value": "22.39"
+      },
+      "observation_date": "2015-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2015-01-15",
+        "realtime_end": "2015-12-31",
+        "realtime_start": "2015-01-16",
+        "value": "22.39"
+      },
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2020-01-15",
+        "realtime_end": "2020-12-31",
+        "realtime_start": "2020-01-15",
+        "value": "12.42"
+      },
+      "observation_date": "2020-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2020-01-15",
+        "realtime_end": "2020-12-31",
+        "realtime_start": "2020-01-15",
+        "value": "12.42"
+      },
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "value_match": true
+    },
+    {
+      "blocking": false,
+      "full_realtime_first_nonmissing": {
+        "date": "2025-01-15",
+        "realtime_end": "2025-12-31",
+        "realtime_start": "2025-01-15",
+        "value": "16.12"
+      },
+      "observation_date": "2025-01-15",
+      "partitioned_first_nonmissing": {
+        "date": "2025-01-15",
+        "realtime_end": "2025-12-31",
+        "realtime_start": "2025-01-15",
+        "value": "16.12"
+      },
+      "realtime_start_match": true,
+      "source_id": "VIXCLS",
+      "value_match": true
+    }
+  ],
+  "disposition": "FAILED_EXPERIMENTAL_INPUT_NOT_USED_FOR_TRAINING",
+  "realtime_end_only_difference_count": 11,
+  "recorded_at_utc": "2026-12-12T09:55:10.528933+00:00",
+  "snapshot": "20261212T092315Z"
+}

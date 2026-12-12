@@ -1,0 +1,615 @@
+--- a/src/macroquant/quality.py
++++ b/src/macroquant/quality.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+ 
+ import json
++from dataclasses import dataclass
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -95,6 +96,59 @@
+     return pd.DataFrame(records, columns=["ticker", "date", "reason"])
+ 
+ 
++@dataclass(frozen=True)
++class HistoricalReturnWindow:
++    values: pd.Series
++    expected_dates: pd.DatetimeIndex
++    valid: bool
++    invalid_reason: str | None
++
++    @property
++    def start_date(self) -> pd.Timestamp:
++        return self.expected_dates[0] if len(self.expected_dates) else pd.NaT
++
++    @property
++    def end_date(self) -> pd.Timestamp:
++        return self.expected_dates[-1] if len(self.expected_dates) else pd.NaT
++
++    @property
++    def observation_count(self) -> int:
++        return int(self.values.notna().sum())
++
++    @property
++    def input_max_source_date(self) -> pd.Timestamp:
++        observed = self.values.index[self.values.notna()]
++        return observed.max() if len(observed) else pd.NaT
++
++
++def historical_return_window(
++    returns: pd.DataFrame,
++    decision_date: pd.Timestamp,
++    window: int,
++    sessions: pd.DatetimeIndex | None = None,
++) -> HistoricalReturnWindow:
++    decision_date = pd.Timestamp(decision_date)
++    sessions = nyse_sessions() if sessions is None else pd.DatetimeIndex(sessions)
++    empty = pd.Series(dtype=float, name="close_log_return")
++    if window < 1 or decision_date not in sessions:
++        return HistoricalReturnWindow(empty, pd.DatetimeIndex([]), False, "invalid_decision_or_window")
++    position = sessions.get_loc(decision_date)
++    if not isinstance(position, (int, np.integer)):
++        raise ValueError("Decision sessions must be unique")
++    if position < window - 1:
++        return HistoricalReturnWindow(empty, pd.DatetimeIndex([]), False, "insufficient_session_history")
++    expected_dates = sessions[position - window + 1:position + 1]
++    values = returns["close_log_return"].reindex(expected_dates)
++    valid = (
++        len(values) == window
++        and values.index.max() == decision_date
++        and bool((values.index <= decision_date).all())
++        and bool(values.notna().all())
++    )
++    reason = None if valid else "missing_return_observations"
++    return HistoricalReturnWindow(values, expected_dates, valid, reason)
++
++
+ def etf_return_table(frame: pd.DataFrame) -> pd.DataFrame:
+     result = frame.copy()
+     index = pd.DatetimeIndex(result.index)
+--- a/src/macroquant/features.py
++++ b/src/macroquant/features.py
+@@ -5,7 +5,7 @@
+ 
+ from .calendar import nyse_sessions
+ from .download import load_config
+-from .quality import etf_return_table
++from .quality import etf_return_table, historical_return_window
+ 
+ 
+ def add_emissions(stream: pd.DataFrame, spy: pd.DataFrame) -> pd.DataFrame:
+@@ -59,18 +59,49 @@
+     sessions = sessions[(sessions >= pd.Timestamp("2006-01-01")) & (sessions <= pd.Timestamp(config["end_date"]))]
+     records = []
+     for date in sessions:
++        last5 = historical_return_window(returns, date, 5)
++        last20 = historical_return_window(returns, date, 20)
++        observed_etf_dates = pd.concat([last5.values, last20.values]).dropna().index
++        etf_max = observed_etf_dates.max() if len(observed_etf_dates) else pd.NaT
++        record: dict[str, object] = {
++            "decision_date": date,
++            "feature_valid": False,
++            "tlt_ret5": last5.values.sum() if last5.valid else np.nan,
++            "tlt_vol20": last20.values.std(ddof=1) if last20.valid else np.nan,
++            "tlt_ret5_window_start": last5.start_date,
++            "tlt_ret5_window_end": last5.end_date,
++            "tlt_ret5_observation_count": last5.observation_count,
++            "tlt_ret5_expected_count": 5,
++            "tlt_ret5_window_valid": last5.valid,
++            "tlt_ret5_invalid_reason": last5.invalid_reason,
++            "tlt_vol20_window_start": last20.start_date,
++            "tlt_vol20_window_end": last20.end_date,
++            "tlt_vol20_observation_count": last20.observation_count,
++            "tlt_vol20_expected_count": 20,
++            "tlt_vol20_window_valid": last20.valid,
++            "tlt_vol20_invalid_reason": last20.invalid_reason,
++            "etf_input_max_source_date": etf_max,
++        }
+         visible = stream[stream["first_emitted_on"] <= date]
+-        record: dict[str, object] = {"decision_date": date, "feature_valid": False}
+         if visible.empty:
+-            record["invalid_reason"] = "no_emitted_common_observation"
++            record.update({
++                "macro_input_max_available_date": pd.NaT,
++                "hmm_input_max_available_date": pd.NaT,
++                "feature_max_available_date": etf_max,
++                "invalid_reason": "no_emitted_common_observation",
++            })
+             records.append(record)
+             continue
+         current = visible.iloc[-1]
+         position = int(current["sequence_position"])
+         age = (date - current["observation_date"]).days
++        macro_max = pd.Timestamp(current["first_emitted_on"])
+         record.update({
+             "common_observation_date": current["observation_date"],
+-            "feature_max_available_date": current["first_emitted_on"],
++            "macro_input_max_available_date": macro_max,
++            "etf_input_max_source_date": etf_max,
++            "hmm_input_max_available_date": macro_max,
++            "feature_max_available_date": max(macro_max, etf_max) if pd.notna(etf_max) else macro_max,
+             "sequence_id": current["sequence_id"], "sequence_position": position,
+             "obs_age_days": age,
+         })
+@@ -82,13 +113,6 @@
+             record[f"{column}_1"] = current[column]
+             record[f"{column}_5"] = current[f"{column}_sum5"]
+         record["y30_level"] = current["y30"]
+-        session_position = sessions.get_loc(date)
+-        full_sessions = nyse_sessions()
+-        full_position = full_sessions.get_loc(date)
+-        last5 = returns.iloc[max(0, full_position - 4): full_position + 1]["close_log_return"]
+-        last20 = returns.iloc[max(0, full_position - 19): full_position + 1]["close_log_return"]
+-        record["tlt_ret5"] = last5.sum() if len(last5) == 5 and last5.notna().all() else np.nan
+-        record["tlt_vol20"] = last20.std(ddof=1) if len(last20) == 20 and last20.notna().all() else np.nan
+         for column in emission:
+             record[f"{column}_1"] = current[column]
+             record[f"{column}_5"] = current[f"{column}_sum5"]
+--- a/src/macroquant/backtest.py
++++ b/src/macroquant/backtest.py
+@@ -9,7 +9,7 @@
+ from .calendar import nyse_sessions
+ from .download import ROOT, load_config, source_track, track_from_run
+ from .pipeline import load_prepared
+-from .quality import etf_return_table
++from .quality import etf_return_table, historical_return_window
+ 
+ 
+ def cycles_for_split(split: str, tlt: pd.DataFrame) -> pd.DataFrame:
+@@ -38,13 +38,11 @@
+     return {row.decision_date: {"prediction": row.prediction, "feature_max_available_date": row.feature_max_available_date} for row in selected.itertuples()}
+ 
+ 
+-def momentum_signal(returns: pd.DataFrame, decision: pd.Timestamp) -> float:
+-    sessions = nyse_sessions()
+-    position = sessions.get_loc(decision)
+-    values = returns["close_log_return"].iloc[position - 19: position + 1]
+-    if len(values) != 20 or not values.notna().all():
++def momentum_signal(returns: pd.DataFrame, decision: pd.Timestamp, sessions: pd.DatetimeIndex | None = None) -> float:
++    window = historical_return_window(returns, decision, 20, sessions)
++    if not window.valid:
+         return 0.0
+-    return float(values.sum())
++    return float(window.values.sum())
+ 
+ 
+ def simulate_strategy(
+@@ -169,6 +167,7 @@
+     models = sorted(predictions[(predictions["target"] == "tlt") & (predictions["horizon"] == 5)]["model"].unique())
+     cash_yields = cash_yield_series(observations)
+     all_daily, all_orders, all_cycles = [], [], []
++    momentum_input_records = []
+     failures = []
+     for split in ["historical_oos", "review_2026"]:
+         cycles = cycles_for_split(split, yahoo["tlt"])
+@@ -184,8 +183,28 @@
+         strategies.append(("RATE_M8", {date: {**signal, "target": int(np.isfinite(signal["prediction"]) and signal["prediction"] < config["rate_signal_threshold_bp"])} for date, signal in rate_signals.items()}))
+         momentum_targets = {}
+         for row in cycles.itertuples():
+-            value = momentum_signal(returns, row.decision_date)
+-            momentum_targets[row.decision_date] = {"prediction": value, "target": int(value > 0)}
++            window = historical_return_window(returns, row.decision_date, 20)
++            value = float(window.values.sum()) if window.valid else 0.0
++            momentum_targets[row.decision_date] = {
++                "prediction": value,
++                "target": int(value > 0),
++                "feature_max_available_date": window.input_max_source_date,
++            }
++            momentum_input_records.append({
++                "split": split,
++                "decision_date": row.decision_date,
++                "entry_date": row.entry_date,
++                "exit_date": row.exit_date,
++                "mom_window_start": window.start_date,
++                "mom_window_end": window.end_date,
++                "mom_observation_count": window.observation_count,
++                "mom_expected_count": 20,
++                "mom_window_valid": window.valid,
++                "mom_invalid_reason": window.invalid_reason,
++                "mom_input_max_source_date": window.input_max_source_date,
++                "prediction": value,
++                "target": int(value > 0),
++            })
+         strategies.append(("MOM", momentum_targets))
+         strategies.append(("BH", {date: {"prediction": np.nan, "target": 1} for date in cycles["decision_date"]}))
+         strategies.append(("CASH", {}))
+@@ -211,4 +230,5 @@
+     pd.concat(all_daily, ignore_index=True).to_parquet(run_directory / "backtest" / "daily_nav.parquet", index=False)
+     pd.concat(all_orders, ignore_index=True).to_parquet(run_directory / "backtest" / "orders.parquet", index=False)
+     pd.concat(all_cycles, ignore_index=True).to_parquet(run_directory / "backtest" / "cycle_returns.parquet", index=False)
++    pd.DataFrame(momentum_input_records).to_parquet(run_directory / "backtest" / "momentum_inputs.parquet", index=False)
+     pd.DataFrame(failures).to_csv(run_directory / "backtest" / "failures.csv", index=False)
+--- a/src/macroquant/walkforward.py
++++ b/src/macroquant/walkforward.py
+@@ -154,11 +154,19 @@
+         return [], [{"fold": year, "target": target, "horizon": horizon, "model": "ALL", "status": "failed", "error": "No models have valid state inputs"}]
+     diagnostics = []
+     predictions = []
+-    base_complete = data["feature_valid"].fillna(False) & data["eligible"].fillna(False)
++    input_complete = data["feature_valid"].fillna(False)
+     for model_id in model_ids:
+         required = common_required_columns([model_id])
+-        complete = base_complete & data[required].notna().all(axis=1) if required else base_complete
+-        train = data[complete & (data["decision_date"] >= pd.Timestamp("2007-01-01")) & (data["decision_date"] <= cutoff) & (data["label_available_date"] <= cutoff) & (data["exit_date"] <= cutoff)].copy()
++        complete = input_complete & data[required].notna().all(axis=1) if required else input_complete
++        train = data[
++            complete
++            & data["eligible"].fillna(False)
++            & data["label_value"].notna()
++            & (data["decision_date"] >= pd.Timestamp("2007-01-01"))
++            & (data["decision_date"] <= cutoff)
++            & (data["label_available_date"] <= cutoff)
++            & (data["exit_date"] <= cutoff)
++        ].copy()
+         evaluate = data[complete & (data["decision_date"].dt.year == year) & (data["exit_date"].dt.year == year)].copy()
+         if train.empty or evaluate.empty:
+             diagnostics.append({"fold": year, "target": target, "horizon": horizon, "model": model_id, "status": "failed", "error": f"Empty train/evaluate: {len(train)}/{len(evaluate)}"})
+@@ -185,15 +193,24 @@
+                     "entry_date": evaluate["entry_date"].to_numpy(), "exit_date": evaluate["exit_date"].to_numpy(),
+                     "label_available_date": evaluate["label_available_date"].to_numpy(),
+                     "prediction": values, "actual": evaluate["label_value"].to_numpy(), "valid": True,
++                    "evaluation_eligible": (evaluate["eligible"].fillna(False) & evaluate["label_value"].notna()).to_numpy(),
+                     "artifact_hash": artifact_hash, "expert_fallbacks": model.expert_fallbacks,
+                 })
++                for column in [
++                    "macro_input_max_available_date", "etf_input_max_source_date", "hmm_input_max_available_date",
++                    "tlt_ret5_window_start", "tlt_ret5_window_end", "tlt_ret5_observation_count",
++                    "tlt_vol20_window_start", "tlt_vol20_window_end", "tlt_vol20_observation_count",
++                ]:
++                    if column in evaluate:
++                        frame[column] = evaluate[column].to_numpy()
+                 state_probability_columns = [column for column in evaluate if column.startswith(("hmm_", "gmm_")) and "_p_s" in column]
+                 frame["state_probs"] = [json.dumps({column: float(row[column]) for column in state_probability_columns if pd.notna(row[column])}, sort_keys=True) for _, row in evaluate.iterrows()]
+                 predictions.append(frame)
++                scored = np.isfinite(values) & evaluate["label_value"].notna().to_numpy()
+                 diagnostics.append({
+                     "fold": year, "target": target, "horizon": horizon, "model": model_id, "parameter": parameter,
+-                    "status": "success", "n_train": len(train), "n_evaluate": len(evaluate),
+-                    "mse": float(np.mean((values - evaluate["label_value"].to_numpy()) ** 2)),
++                    "status": "success", "n_train": len(train), "n_evaluate": len(evaluate), "n_scored": int(scored.sum()),
++                    "mse": float(np.mean((values[scored] - evaluate["label_value"].to_numpy()[scored]) ** 2)) if scored.any() else np.nan,
+                     "elapsed_seconds": time.monotonic() - started, "expert_fallbacks": model.expert_fallbacks,
+                 })
+             except Exception as exc:
+@@ -206,7 +223,10 @@
+ 
+ 
+ def choose_frozen_parameters(candidates: pd.DataFrame) -> tuple[dict[str, Any], pd.DataFrame]:
+-    valid = candidates[candidates["valid"] & candidates["parameter"].notna() | (candidates["valid"] & candidates["model"].isin(["M0", "M1"]))].copy()
++    valid = candidates[candidates["valid"] & (candidates["parameter"].notna() | candidates["model"].isin(["M0", "M1"]))].copy()
++    valid = valid[valid["prediction"].notna() & valid["actual"].notna()].copy()
++    if "evaluation_eligible" in valid:
++        valid = valid[valid["evaluation_eligible"].fillna(False)].copy()
+     valid["squared_error"] = (valid["prediction"] - valid["actual"]) ** 2
+     grouped = valid.groupby(["target", "horizon", "model", "parameter"], dropna=False).agg(n=("squared_error", "size"), validation_mse=("squared_error", "mean")).reset_index()
+     selection: dict[str, Any] = {}
+@@ -255,7 +275,7 @@
+ def finalize_no_prediction_run(run_id: str, started: float, states: list[dict[str, Any]], diagnostics: list[dict[str, Any]]) -> str:
+     run_directory = ROOT / "runs" / run_id
+     candidates = pd.DataFrame(columns=["fold", "split", "model", "target", "horizon", "parameter", "decision_date", "prediction", "actual", "valid"])
+-    predictions = pd.DataFrame(columns=["fold", "split", "model", "target", "horizon", "parameter", "decision_date", "feature_max_available_date", "entry_date", "exit_date", "label_available_date", "prediction", "actual", "valid", "artifact_hash", "track"])
++    predictions = pd.DataFrame(columns=["fold", "split", "model", "target", "horizon", "parameter", "decision_date", "feature_max_available_date", "entry_date", "exit_date", "label_available_date", "prediction", "actual", "valid", "evaluation_eligible", "artifact_hash", "track"])
+     for column in ["decision_date", "feature_max_available_date", "entry_date", "exit_date", "label_available_date"]:
+         predictions[column] = pd.to_datetime(predictions[column])
+     candidate_path = run_directory / "predictions" / "validation_candidates.parquet"
+--- a/src/macroquant/metrics.py
++++ b/src/macroquant/metrics.py
+@@ -42,17 +42,33 @@
+             else:
+                 eligible = labels[(labels["target"] == target) & (labels["horizon"] == horizon) & labels["eligible"] & (labels["decision_date"].dt.year == int(period)) & (labels["exit_date"].dt.year == int(period))]
+             denominator = eligible["decision_date"].nunique()
++            input_labels = labels[(labels["target"] == target) & (labels["horizon"] == horizon) & labels["decision_date"].dt.year.isin(period_frame["decision_date"].dt.year.unique())]
++            if period != "ALL":
++                input_labels = input_labels[input_labels["decision_date"].dt.year == int(period)]
++            input_labels = input_labels[input_labels["decision_date"].dt.year == input_labels["exit_date"].dt.year]
++            input_denominator = input_labels["decision_date"].nunique()
+             m1 = period_frame[period_frame["model"] == "M1"].set_index("decision_date")["prediction"]
+             for model, model_frame in period_frame.groupby("model"):
+                 model_frame = model_frame.drop_duplicates("decision_date").set_index("decision_date")
+                 common = model_frame.index.intersection(m1.index)
+                 aligned = model_frame.loc[common]
+                 baseline = m1.loc[common]
++                scorable = aligned["actual"].notna() & aligned["prediction"].notna() & baseline.notna()
++                aligned = aligned[scorable]
++                baseline = baseline[scorable]
++                common = aligned.index
++                coverage_fields = {
++                    "n_predictions": len(model_frame),
++                    "prediction_coverage": model_frame.index.nunique() / input_denominator if input_denominator else np.nan,
++                }
++                if not len(period_frame[period_frame["model"] == "M1"]):
++                    records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, "n": 0, "coverage": 0.0, **coverage_fields, "status": "MISSING_M1_BASELINE"})
++                    continue
+                 if not len(common):
+-                    records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, "n": 0, "coverage": 0.0, "status": "MISSING_M1_BASELINE"})
++                    records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, "n": 0, "coverage": 0.0, **coverage_fields, "status": "NO_MATURED_PAIRED_LABELS"})
+                     continue
+                 stats = forecast_statistics(aligned, baseline, denominator)
+-                records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, **stats})
++                records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, **coverage_fields, **stats, "status": "OK"})
+     return pd.DataFrame(records)
+ 
+ 
+@@ -98,12 +114,12 @@
+ 
+ def paired_forecast_tests(predictions: pd.DataFrame) -> pd.DataFrame:
+     config = load_config()
+-    comparisons = [("M8", "M4"), ("M8", "M7"), ("M4", "M3"), ("M10", "M9")]
++    comparisons = [("M4", "M3"), ("M6", "M4"), ("M8", "M4"), ("M8", "M7"), ("M12", "M8"), ("M10", "M9")]
+     records = []
+     for (split, target, horizon), frame in predictions.groupby(["split", "target", "horizon"]):
+         for candidate, baseline in comparisons:
+-            left = frame[frame["model"] == candidate].set_index("decision_date")
+-            right = frame[frame["model"] == baseline].set_index("decision_date")
++            left = frame[(frame["model"] == candidate) & frame["actual"].notna() & frame["prediction"].notna()].set_index("decision_date")
++            right = frame[(frame["model"] == baseline) & frame["actual"].notna() & frame["prediction"].notna()].set_index("decision_date")
+             common = left.index.intersection(right.index)
+             if not len(common):
+                 records.append({"split": split, "target": target, "horizon": horizon, "candidate": candidate, "baseline": baseline, "status": "INCOMPLETE"})
+@@ -127,7 +143,7 @@
+ 
+ def state_forecast_metrics(predictions: pd.DataFrame) -> pd.DataFrame:
+     records = []
+-    main = predictions[predictions["state_probs"].notna()].copy()
++    main = predictions[predictions["state_probs"].notna() & predictions["actual"].notna() & predictions["prediction"].notna()].copy()
+     for (split, target, horizon, model), frame in main.groupby(["split", "target", "horizon", "model"]):
+         m1_all = main[(main["split"] == split) & (main["target"] == target) & (main["horizon"] == horizon) & (main["model"] == "M1")].set_index("decision_date")["prediction"]
+         probabilities = frame["state_probs"].map(json.loads).map(lambda values: {key: value for key, value in values.items() if key.startswith("hmm_p_s")})
+@@ -139,6 +155,11 @@
+                 continue
+             baseline = frame.loc[rows.index].copy()
+             baseline["prediction"] = m1_all.reindex(rows["decision_date"]).to_numpy()
++            scorable = baseline["prediction"].notna()
++            rows = rows[scorable]
++            baseline = baseline[scorable]
++            if rows.empty:
++                continue
+             stats = forecast_statistics(rows, baseline["prediction"], len(rows))
+             records.append({"split": split, "target": target, "horizon": horizon, "model": model, "map_state": group, **stats})
+     return pd.DataFrame(records)
+@@ -194,7 +215,7 @@
+         records.append({"split": split, "model": model, "cost_bp": cost_bp, "cash_opportunity_cost": cash, **stats})
+     for split in daily["split"].unique():
+         subset = daily[(daily["split"] == split) & (daily["cost_bp"] == config["cost_bp"]) & (~daily["cash_opportunity_cost"])]
+-        for candidate, baseline in [("M8", "M4"), ("M8", "M7")]:
++        for candidate, baseline in [("M4", "M3"), ("M6", "M4"), ("M8", "M4"), ("M8", "M7"), ("M12", "M8"), ("M10", "M9")]:
+             left = subset[subset["model"] == candidate].set_index("date")["daily_return"]
+             right = subset[subset["model"] == baseline].set_index("date")["daily_return"]
+             common = left.index.intersection(right.index)
+--- a/src/macroquant/audit.py
++++ b/src/macroquant/audit.py
+@@ -2,12 +2,14 @@
+ 
+ import json
+ import os
++import re
+ from pathlib import Path
+ 
+ import numpy as np
+ import pandas as pd
+ 
+ from .backtest import cycles_for_split, simulate_strategy
++from .calendar import nyse_sessions
+ from .download import ROOT, active_manifest, atomic_json, load_config, sha256_bytes, sha256_file, source_track, track_from_run
+ from .models import common_required_columns
+ from .pipeline import load_prepared
+@@ -124,6 +126,169 @@
+     return {"fold": fold, "model": model_id, "n_predictions": len(predictions[0]), "max_prediction_difference": prediction_error, "max_nav_difference": nav_error}
+ 
+ 
++def verify_etf_date_windows(run_id: str) -> dict[str, int | str]:
++    from .quality import etf_return_table, historical_return_window
++    track = track_from_run(run_id)
++    _, _, features, _ = load_prepared(track)
++    from .availability import load_raw_frames
++    _, yahoo = load_raw_frames(source_track(track))
++    returns = etf_return_table(yahoo["tlt"])
++    mismatches = 0
++    availability_errors = 0
++    component_errors = 0
++    for row in features.itertuples():
++        for name, width in [("tlt_ret5", 5), ("tlt_vol20", 20)]:
++            window = historical_return_window(returns, row.decision_date, width)
++            observed = getattr(row, f"{name}_observation_count")
++            valid = getattr(row, f"{name}_window_valid")
++            if (
++                getattr(row, f"{name}_window_start") != window.start_date
++                or getattr(row, f"{name}_window_end") != window.end_date
++                or observed != window.observation_count
++                or bool(valid) != window.valid
++                or (window.valid and not np.isclose(getattr(row, name), window.values.sum() if width == 5 else window.values.std(ddof=1), rtol=0, atol=1e-14))
++            ):
++                mismatches += 1
++        dates = [row.macro_input_max_available_date, row.etf_input_max_source_date, row.hmm_input_max_available_date, row.feature_max_available_date]
++        availability_errors += int(any(pd.notna(date) and date > row.decision_date for date in dates))
++        components = [date for date in dates[:2] if pd.notna(date)]
++        expected_max = max(components) if components else pd.NaT
++        if (pd.isna(expected_max) != pd.isna(row.feature_max_available_date)) or (pd.notna(expected_max) and expected_max != row.feature_max_available_date):
++            component_errors += 1
++    result = {
++        "run_id": run_id,
++        "feature_rows": len(features),
++        "window_mismatches": mismatches,
++        "availability_date_errors": availability_errors,
++        "component_max_errors": component_errors,
++    }
++    if mismatches or availability_errors or component_errors:
++        raise AssertionError(f"ETF dated-window audit failed: {result}")
++    return result
++
++
++def verify_etf_future_invariance(run_id: str, decision: pd.Timestamp = pd.Timestamp("2017-01-03")) -> dict[str, float | int | str]:
++    import joblib
++    from .backtest import momentum_signal
++    from .features import build_decision_features
++    from .quality import etf_return_table
++    track = track_from_run(run_id)
++    _, stream, features, _ = load_prepared(track)
++    from .availability import load_raw_frames
++    _, yahoo = load_raw_frames(source_track(track))
++    changed = yahoo["tlt"].copy()
++    changed.loc[changed.index > decision, ["Open", "High", "Low", "Close", "Adj Close"]] = 1e12
++    original_features = build_decision_features(stream, yahoo["tlt"])
++    changed_features = build_decision_features(stream, changed)
++    past = original_features["decision_date"] <= decision
++    columns = ["tlt_ret5", "tlt_vol20"] + list(common_required_columns(["M4"]))
++    pd.testing.assert_frame_equal(original_features.loc[past, columns].reset_index(drop=True), changed_features.loc[past, columns].reset_index(drop=True), check_exact=True)
++    artifact = ROOT / "runs" / run_id / "models" / f"fold_{decision.year}_tlt_h5_M4.joblib"
++    model = joblib.load(artifact)
++    required = common_required_columns(["M4"])
++    valid = past & original_features["feature_valid"] & original_features[required].notna().all(axis=1)
++    prediction_error = float(np.max(np.abs(model.predict(original_features.loc[valid]) - model.predict(changed_features.loc[valid])))) if valid.any() else 0.0
++    original_returns = etf_return_table(yahoo["tlt"])
++    changed_returns = etf_return_table(changed)
++    momentum_dates = original_features.loc[past, "decision_date"]
++    momentum_error = max(float(abs(momentum_signal(original_returns, date) - momentum_signal(changed_returns, date))) for date in momentum_dates)
++    prefix_features = build_decision_features(stream, yahoo["tlt"].loc[:decision])
++    current = original_features["decision_date"] == decision
++    prefix_current = prefix_features["decision_date"] == decision
++    pd.testing.assert_frame_equal(original_features.loc[current, columns].reset_index(drop=True), prefix_features.loc[prefix_current, columns].reset_index(drop=True), check_exact=True)
++    if prediction_error > 1e-12 or momentum_error > 1e-12:
++        raise AssertionError(f"ETF future mutation changed past outputs: {prediction_error}, {momentum_error}")
++    return {
++        "run_id": run_id,
++        "decision_date": str(decision.date()),
++        "past_feature_rows": int(past.sum()),
++        "fixed_model_predictions": int(valid.sum()),
++        "momentum_dates": len(momentum_dates),
++        "max_fixed_model_prediction_change": prediction_error,
++        "max_momentum_change": momentum_error,
++        "prefix_equivalence": "PASS",
++    }
++
++
++def verify_momentum_independently(run_id: str) -> dict[str, object]:
++    from .availability import load_raw_frames
++    track = track_from_run(run_id)
++    _, yahoo = load_raw_frames(source_track(track))
++    raw = yahoo["tlt"]
++    distribution = raw["Dividends"].fillna(0) + raw.get("Capital Gains", 0)
++    close_log_returns = np.log((raw["Close"] + distribution) / raw["Close"].shift(1))
++    open_gross_returns = (raw["Open"] + distribution) / raw["Open"].shift(1)
++    sessions = nyse_sessions()
++    inputs = pd.read_parquet(ROOT / "runs" / run_id / "backtest" / "momentum_inputs.parquet")
++    daily = pd.read_parquet(ROOT / "runs" / run_id / "backtest" / "daily_nav.parquet")
++    orders = pd.read_parquet(ROOT / "runs" / run_id / "backtest" / "orders.parquet")
++    results = []
++    for split, split_inputs in inputs.groupby("split"):
++        independent_targets: dict[pd.Timestamp, int] = {}
++        max_signal_error = 0.0
++        audit_mismatches = 0
++        for row in split_inputs.itertuples():
++            position = sessions.get_loc(row.decision_date)
++            expected = sessions[position - 19:position + 1]
++            window = close_log_returns.reindex(expected)
++            valid = len(window) == 20 and window.notna().all() and window.index.max() == row.decision_date
++            signal = float(window.sum()) if valid else 0.0
++            independent_targets[row.decision_date] = int(signal > 0)
++            max_signal_error = max(max_signal_error, abs(signal - float(row.prediction)))
++            audit_mismatches += int(
++                row.mom_window_start != expected[0]
++                or row.mom_window_end != expected[-1]
++                or row.mom_observation_count != int(window.notna().sum())
++                or bool(row.mom_window_valid) != valid
++            )
++        selected = daily[(daily["split"] == split) & (daily["model"] == "MOM") & (daily["cost_bp"] == 5) & (~daily["cash_opportunity_cost"])].sort_values("date")
++        entry_targets = {row.entry_date: independent_targets[row.decision_date] for row in split_inputs.itertuples()}
++        final_exit = split_inputs["exit_date"].max()
++        nav = load_config()["initial_capital"]
++        position = 0
++        independent_nav = []
++        independent_trade_count = 0
++        for date in selected["date"]:
++            if position:
++                gross = open_gross_returns.reindex([date]).iloc[0]
++                if not np.isfinite(gross):
++                    raise ValueError(f"Independent MOM missing raw open return on {date}")
++                nav *= float(gross)
++            target = entry_targets.get(date, position)
++            if date == final_exit:
++                target = 0
++            if target != position:
++                nav = nav / 1.0005 if target else nav * 0.9995
++                independent_trade_count += 1
++            position = target
++            independent_nav.append(nav)
++        max_nav_error = float(np.max(np.abs(selected["posttrade_nav"].to_numpy() - np.asarray(independent_nav))))
++        production_orders = orders[(orders["split"] == split) & (orders["model"] == "MOM") & (orders["cost_bp"] == 5) & (~orders["cash_opportunity_cost"])]
++        production_trade_count = int((production_orders["position_before"] != production_orders["position_after"]).sum())
++        results.append({
++            "split": split,
++            "decisions": len(split_inputs),
++            "nav_days": len(selected),
++            "max_signal_absolute_error": max_signal_error,
++            "window_audit_mismatches": audit_mismatches,
++            "max_nav_absolute_error": max_nav_error,
++            "independent_trade_count": independent_trade_count,
++            "production_trade_count": production_trade_count,
++            "status": "PASS" if max_signal_error <= 1e-12 and max_nav_error <= 1e-7 and not audit_mismatches and independent_trade_count == production_trade_count else "FAIL",
++        })
++    result: dict[str, object] = {
++        "run_id": run_id,
++        "method": "Independent raw Close/Open/distribution returns, date-reindexed signals, independently generated targets and NAV; production positions were not inputs",
++        "tolerance_nav_absolute": 1e-7,
++        "splits": results,
++        "status": "PASS" if all(row["status"] == "PASS" for row in results) else "FAIL",
++    }
++    atomic_json(ROOT / "runs" / run_id / "logs" / "mom_independent_reconstruction.json", result)
++    if result["status"] != "PASS":
++        raise AssertionError(f"Independent MOM reconstruction failed: {result}")
++    return result
++
++
+ ALFRED_BLOCKING_STATUSES = {"MISMATCH", "MISSING_INITIAL_WITHIN_ALLOWED_DELAY", "UNEXPECTED_INITIAL"}
+ 
+ 
+@@ -203,14 +368,17 @@
+ 
+ def find_secret_leaks(run_id: str) -> list[str]:
+     secret = os.environ.get("FRED_API_KEY")
+-    if not secret:
+-        return []
++    unsafe_key_patterns = [
++        re.compile(r"api_key=(?!\[REDACTED\]|\(\?!)[^&\s\"]+", re.IGNORECASE),
++        re.compile(r"[\"']api_key[\"']\s*:\s*[\"'](?!\[REDACTED\]|\(\?!)", re.IGNORECASE),
++    ]
+     leaks = []
+     for base in [ROOT / "src", ROOT / "config", ROOT / "reports", ROOT / "runs" / run_id / "logs", ROOT / "data" / "manifests"]:
+         for path in base.rglob("*"):
+             if path.is_file() and path.suffix in {".py", ".yaml", ".json", ".jsonl", ".md", ".txt", ".log", ".csv"}:
+                 try:
+-                    if secret in path.read_text(errors="ignore"):
++                    text = path.read_text(errors="ignore")
++                    if (secret and secret in text) or any(pattern.search(text) for pattern in unsafe_key_patterns):
+                         leaks.append(str(path.relative_to(ROOT)))
+                 except OSError:
+                     pass
+@@ -241,7 +409,7 @@
+     leaks = find_secret_leaks(run_id)
+     if leaks:
+         raise AssertionError(f"Credential leaks: {leaks}")
+-    results: dict[str, object] = {"run_id": run_id, "status": "PASS", "experimental_outcome": "NO_VALID_SAMPLES", "raw_hashes": raw_hashes, "checks": checks, "secret_leaks": leaks}
++    results: dict[str, object] = {"run_id": run_id, "status": "PASS", "experimental_outcome": "NO_VALID_SAMPLES", "raw_hashes": raw_hashes, "checks": checks, "secret_leaks": leaks, "etf_date_windows": verify_etf_date_windows(run_id)}
+     atomic_json(run_directory / "logs" / "independent_audit.json", results)
+     lines = ["# 独立端到端审计", "", f"- run_id: `{run_id}`", f"- 复核命令：`python -c \"from macroquant.audit import independent_audit; independent_audit('{run_id}')\"`", "- 实验结局：NO_VALID_SAMPLES；没有预测、回测或显著性结论", "- 原始文件哈希、零有效特征、零预测、空冻结选择及全部失败诊断：通过"]
+     (run_directory / "logs" / "independent_audit.md").write_text("\n".join(lines) + "\n")
+@@ -313,6 +481,9 @@
+         "alfred_verification_errors": alfred_verification_errors,
+         "audit_model": audit_model, "main_hmm_audit_fold": hmm_fold,
+         "nav_ledger": verify_nav_ledger(run_id, audit_model),
++        "etf_date_windows": verify_etf_date_windows(run_id),
++        "etf_future_invariance": verify_etf_future_invariance(run_id),
++        "mom_independent_reconstruction": verify_momentum_independently(run_id),
+         "real_filter": verify_real_filter(run_id, hmm_fold) if hmm_fold is not None else unavailable_hmm,
+         "future_invariance": verify_future_invariance(run_id, hmm_fold) if hmm_fold is not None else {"status": "NOT_APPLICABLE_NO_VALID_MAIN_HMM"},
+     }
+@@ -326,7 +497,7 @@
+         raise AssertionError(f"Credential leaks: {leaks}")
+     results["status"] = "PASS"
+     atomic_json(run_directory / "logs" / "independent_audit.json", results)
+-    lines = ["# 独立端到端审计", "", f"- run_id: `{run_id}`", f"- 复核命令：`python -c \"from macroquant.audit import independent_audit; independent_audit('{run_id}', reproduce=True)\"`", "- 已登记原始文件 SHA-256：全部匹配", f"- 冻结清单、候选表哈希及 OOS 前冻结顺序：{frozen_hash_match and validation_hash_match and freeze_order_valid}", "- 可得日、共同观察日、训练标签成熟和预测日期边界：通过", f"- ALFRED 独立核验：{len(alfred_checks)} 项，失败 {alfred_verification_errors}", f"- 真实 HMM 前缀数：{results['real_filter']['prefixes_tested']}，最大误差：{results['real_filter']['max_prefix_error']}", f"- 未来扰动对过去概率最大影响：{results['future_invariance']['max_past_probability_change']}", f"- 独立逐日 NAV 重算：{results['nav_ledger']['days']} 日，最大绝对误差 {results['nav_ledger']['max_nav_absolute_error']}", f"- 仓位/NAV/秘密扫描：通过；泄漏文件数 {len(leaks)}"]
++    lines = ["# 独立端到端审计", "", f"- run_id: `{run_id}`", f"- 复核命令：`python -c \"from macroquant.audit import independent_audit; independent_audit('{run_id}', reproduce=True)\"`", "- 已登记原始文件 SHA-256：全部匹配", f"- 冻结清单、候选表哈希及 OOS 前冻结顺序：{frozen_hash_match and validation_hash_match and freeze_order_valid}", "- 可得日、共同观察日、训练标签成熟和预测日期边界：通过", f"- ALFRED 独立核验：{len(alfred_checks)} 项，失败 {alfred_verification_errors}", f"- 真实 HMM 前缀数：{results['real_filter']['prefixes_tested']}，最大误差：{results['real_filter']['max_prefix_error']}", f"- 未来扰动对过去概率最大影响：{results['future_invariance'].get('max_past_probability_change', 'NOT_APPLICABLE')}", f"- 独立逐日 NAV 重算：{results['nav_ledger']['days']} 日，最大绝对误差 {results['nav_ledger']['max_nav_absolute_error']}", f"- ETF 日期窗口、未来扰动、前缀等价：{results['etf_date_windows']['feature_rows']} 行通过", f"- 独立 MOM 原始行情重算：{results['mom_independent_reconstruction']['status']}", f"- 仓位/NAV/秘密扫描：通过；泄漏文件数 {len(leaks)}"]
+     if reproduce:
+         lines.append(f"- 真实小折两次训练：预测最大差 {results['reproducibility']['max_prediction_difference']}，NAV 最大差 {results['reproducibility']['max_nav_difference']}")
+     lines.append(f"- 独立逐日 NAV 重算模型：{audit_model}；M8 缺失时不推定其收益或预测通过")

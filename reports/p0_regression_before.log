@@ -1,0 +1,201 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_________ test_real_date_counterexample_detects_legacy_momentum_offset _________
+
+    def test_real_date_counterexample_detects_legacy_momentum_offset():
+        sessions = nyse_sessions()
+>       returns = pd.DataFrame(
+            {"close_log_return": np.arange(1, len(sessions) + 1, dtype=float)},
+            index=sessions[sessions >= pd.Timestamp("2005-01-03")],
+        )
+
+tests/test_p0_lookahead_repair.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv.nosync/lib/python3.11/site-packages/pandas/core/frame.py:782: in __init__
+    mgr = dict_to_mgr(data, index, columns, dtype=dtype, copy=copy, typ=manager)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv.nosync/lib/python3.11/site-packages/pandas/core/internals/construction.py:503: in dict_to_mgr
+    return arrays_to_mgr(arrays, columns, index, dtype=dtype, typ=typ, consolidate=copy)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv.nosync/lib/python3.11/site-packages/pandas/core/internals/construction.py:119: in arrays_to_mgr
+    arrays, refs = _homogenize(arrays, index, dtype)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv.nosync/lib/python3.11/site-packages/pandas/core/internals/construction.py:630: in _homogenize
+    com.require_length_match(val, index)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+data = array([1.000e+00, 2.000e+00, 3.000e+00, ..., 5.554e+03, 5.555e+03,
+       5.556e+03], shape=(5556,))
+index = DatetimeIndex(['2005-01-03', '2005-01-04', '2005-01-05', '2005-01-06',
+               '2005-01-07', '2005-01-10', '200...
+               '2026-12-30', '2026-12-31'],
+              dtype='datetime64[ns]', name='date', length=5534, freq=None)
+
+    def require_length_match(data, index: Index) -> None:
+        """
+        Check the length of data matches the length of the index.
+        """
+        if len(data) != len(index):
+>           raise ValueError(
+                "Length of values "
+                f"({len(data)}) "
+                "does not match length of index "
+                f"({len(index)})"
+            )
+E           ValueError: Length of values (5556) does not match length of index (5534)
+
+.venv.nosync/lib/python3.11/site-packages/pandas/core/common.py:573: ValueError
+_______________ test_real_date_feature_windows_and_source_audit ________________
+
+self = Index(['decision_date', 'feature_valid', 'common_observation_date',
+       'feature_max_available_date', 'sequence_id'...wti_spread', 'spread_change5', 'curve_10_2', 'curve_30_10',
+       'bei5_level', 'real10_level'],
+      dtype='object')
+key = 'tlt_ret5_window_start'
+
+    def get_loc(self, key):
+        """
+        Get integer location, slice or boolean mask for requested label.
+    
+        Parameters
+        ----------
+        key : label
+    
+        Returns
+        -------
+        int if unique index, slice if monotonic index, else mask
+    
+        Examples
+        --------
+        >>> unique_index = pd.Index(list('abc'))
+        >>> unique_index.get_loc('b')
+        1
+    
+        >>> monotonic_index = pd.Index(list('abbc'))
+        >>> monotonic_index.get_loc('b')
+        slice(1, 3, None)
+    
+        >>> non_monotonic_index = pd.Index(list('abcb'))
+        >>> non_monotonic_index.get_loc('b')
+        array([False,  True, False,  True])
+        """
+        casted_key = self._maybe_cast_indexer(key)
+        try:
+>           return self._engine.get_loc(casted_key)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.venv.nosync/lib/python3.11/site-packages/pandas/core/indexes/base.py:3812: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pandas/_libs/index.pyx:167: in pandas._libs.index.IndexEngine.get_loc
+    ???
+pandas/_libs/index.pyx:196: in pandas._libs.index.IndexEngine.get_loc
+    ???
+pandas/_libs/hashtable_class_helper.pxi:7088: in pandas._libs.hashtable.PyObjectHashTable.get_item
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   ???
+E   KeyError: 'tlt_ret5_window_start'
+
+pandas/_libs/hashtable_class_helper.pxi:7096: KeyError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x118bac090>
+
+    def test_real_date_feature_windows_and_source_audit(monkeypatch):
+        sessions = nyse_sessions("2016-11-01", "2017-02-03")
+        decision = pd.Timestamp("2017-01-03")
+        stream = stream_frame(pd.DatetimeIndex([decision]))
+        result = single_date_features(stream, market_frame(sessions), decision, monkeypatch)
+>       assert result["tlt_ret5_window_start"] == pd.Timestamp("2016-12-27")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_p0_lookahead_repair.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv.nosync/lib/python3.11/site-packages/pandas/core/series.py:1133: in __getitem__
+    return self._get_value(key)
+           ^^^^^^^^^^^^^^^^^^^^
+.venv.nosync/lib/python3.11/site-packages/pandas/core/series.py:1249: in _get_value
+    loc = self.index.get_loc(label)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Index(['decision_date', 'feature_valid', 'common_observation_date',
+       'feature_max_available_date', 'sequence_id'...wti_spread', 'spread_change5', 'curve_10_2', 'curve_30_10',
+       'bei5_level', 'real10_level'],
+      dtype='object')
+key = 'tlt_ret5_window_start'
+
+    def get_loc(self, key):
+        """
+        Get integer location, slice or boolean mask for requested label.
+    
+        Parameters
+        ----------
+        key : label
+    
+        Returns
+        -------
+        int if unique index, slice if monotonic index, else mask
+    
+        Examples
+        --------
+        >>> unique_index = pd.Index(list('abc'))
+        >>> unique_index.get_loc('b')
+        1
+    
+        >>> monotonic_index = pd.Index(list('abbc'))
+        >>> monotonic_index.get_loc('b')
+        slice(1, 3, None)
+    
+        >>> non_monotonic_index = pd.Index(list('abcb'))
+        >>> non_monotonic_index.get_loc('b')
+        array([False,  True, False,  True])
+        """
+        casted_key = self._maybe_cast_indexer(key)
+        try:
+            return self._engine.get_loc(casted_key)
+        except KeyError as err:
+            if isinstance(casted_key, slice) or (
+                isinstance(casted_key, abc.Iterable)
+                and any(isinstance(x, slice) for x in casted_key)
+            ):
+                raise InvalidIndexError(key)
+>           raise KeyError(key) from err
+E           KeyError: 'tlt_ret5_window_start'
+
+.venv.nosync/lib/python3.11/site-packages/pandas/core/indexes/base.py:3819: KeyError
+_____ test_prediction_generation_does_not_require_future_label_eligibility _____
+
+tmp_path = PosixPath('/private/var/folders/p6/32n8d_7104ldq4j8kf_hfb_80000gn/T/pytest-of-lucachangretta/pytest-336/test_prediction_generation_doe0')
+
+    def test_prediction_generation_does_not_require_future_label_eligibility(tmp_path):
+        decision_dates = pd.to_datetime(["2007-01-03", "2013-12-30", "2017-01-03", "2017-01-04"])
+        features = pd.DataFrame({
+            "decision_date": decision_dates,
+            "feature_valid": True,
+            "feature_max_available_date": decision_dates,
+        })
+        labels = pd.DataFrame({
+            "decision_date": decision_dates,
+            "target": "tlt",
+            "horizon": 5,
+            "entry_date": decision_dates + pd.Timedelta(days=1),
+            "exit_date": pd.to_datetime(["2007-01-10", "2013-12-31", "2017-01-10", "2017-01-11"]),
+            "label_available_date": pd.to_datetime(["2007-01-10", "2013-12-31", "2017-01-10", pd.NaT]),
+            "label_value": [0.01, 0.02, 0.03, np.nan],
+            "eligible": [True, True, True, False],
+        })
+        frames, diagnostics = process_prediction_task(features, labels, 2017, "historical_oos", "tlt", 5, ["M1"], None, {"models": tmp_path})
+        assert len(frames) == 1
+>       assert len(frames[0]) == 2
+E       assert 1 == 2
+E        +  where 1 = len(   fold           split model  ... artifact_hash  expert_fallbacks state_probs\n0  2017  historical_oos    M1  ...          None                 0          {}\n\n[1 rows x 17 columns])
+
+tests/test_p0_lookahead_repair.py:220: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_p0_lookahead_repair.py::test_real_date_counterexample_detects_legacy_momentum_offset
+FAILED tests/test_p0_lookahead_repair.py::test_real_date_feature_windows_and_source_audit
+FAILED tests/test_p0_lookahead_repair.py::test_prediction_generation_does_not_require_future_label_eligibility
+3 failed in 22.73s

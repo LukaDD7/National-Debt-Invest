@@ -1,0 +1,851 @@
+{
+  "config_sha256": "495883a6d21e5f2a553c66996c73240fe33110d5caaba0ebcf6718ab8375b558",
+  "created_at_utc": "2026-12-12T12:41:21.088385+00:00",
+  "git_commit": "e84c086c67d40f3d6b12f6671fea37eeff4c25bf",
+  "selection": {
+    "tlt|h10|M0": {
+      "horizon": 10,
+      "model": "M0",
+      "parameter": null,
+      "target": "tlt",
+      "validation_mse": 0.0006643877360281968,
+      "validation_n": 460
+    },
+    "tlt|h10|M1": {
+      "horizon": 10,
+      "model": "M1",
+      "parameter": null,
+      "target": "tlt",
+      "validation_mse": 0.0007351753580522569,
+      "validation_n": 460
+    },
+    "tlt|h10|M2": {
+      "horizon": 10,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0007227526114071863,
+      "validation_n": 460
+    },
+    "tlt|h10|M4": {
+      "horizon": 10,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0007408456279496829,
+      "validation_n": 460
+    },
+    "tlt|h10|M8": {
+      "horizon": 10,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0007464293558633085,
+      "validation_n": 460
+    },
+    "tlt|h10|M9": {
+      "horizon": 10,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "tlt",
+      "validation_mse": 0.0007507370115525421,
+      "validation_n": 460
+    },
+    "tlt|h1|M0": {
+      "horizon": 1,
+      "model": "M0",
+      "parameter": null,
+      "target": "tlt",
+      "validation_mse": 7.291288140305893e-05,
+      "validation_n": 477
+    },
+    "tlt|h1|M1": {
+      "horizon": 1,
+      "model": "M1",
+      "parameter": null,
+      "target": "tlt",
+      "validation_mse": 7.350301244123879e-05,
+      "validation_n": 477
+    },
+    "tlt|h1|M2": {
+      "horizon": 1,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 7.31925361211993e-05,
+      "validation_n": 477
+    },
+    "tlt|h1|M4": {
+      "horizon": 1,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 7.287357754397605e-05,
+      "validation_n": 477
+    },
+    "tlt|h1|M8": {
+      "horizon": 1,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 7.260328396883752e-05,
+      "validation_n": 477
+    },
+    "tlt|h1|M9": {
+      "horizon": 1,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "tlt",
+      "validation_mse": 7.456703354403599e-05,
+      "validation_n": 477
+    },
+    "tlt|h20|M0": {
+      "horizon": 20,
+      "model": "M0",
+      "parameter": null,
+      "target": "tlt",
+      "validation_mse": 0.0013231134787589649,
+      "validation_n": 440
+    },
+    "tlt|h20|M1": {
+      "horizon": 20,
+      "model": "M1",
+      "parameter": null,
+      "target": "tlt",
+      "validation_mse": 0.0016202266178641836,
+      "validation_n": 440
+    },
+    "tlt|h20|M2": {
+      "horizon": 20,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0015570219100371698,
+      "validation_n": 440
+    },
+    "tlt|h20|M4": {
+      "horizon": 20,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0015968829356058029,
+      "validation_n": 440
+    },
+    "tlt|h20|M8": {
+      "horizon": 20,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0016060612604987274,
+      "validation_n": 440
+    },
+    "tlt|h20|M9": {
+      "horizon": 20,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "tlt",
+      "validation_mse": 0.0017007739683645522,
+      "validation_n": 440
+    },
+    "tlt|h5|M0": {
+      "horizon": 5,
+      "model": "M0",
+      "parameter": null,
+      "target": "tlt",
+      "validation_mse": 0.00033611799765506336,
+      "validation_n": 470
+    },
+    "tlt|h5|M1": {
+      "horizon": 5,
+      "model": "M1",
+      "parameter": null,
+      "target": "tlt",
+      "validation_mse": 0.0003507881281197278,
+      "validation_n": 470
+    },
+    "tlt|h5|M10": {
+      "horizon": 5,
+      "model": "M10",
+      "parameter": 100.0,
+      "target": "tlt",
+      "validation_mse": 0.0003690384755762102,
+      "validation_n": 470
+    },
+    "tlt|h5|M11": {
+      "horizon": 5,
+      "model": "M11",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0003561478270859558,
+      "validation_n": 470
+    },
+    "tlt|h5|M12": {
+      "horizon": 5,
+      "model": "M12",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0003504717640102685,
+      "validation_n": 470
+    },
+    "tlt|h5|M2": {
+      "horizon": 5,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0003512337087204826,
+      "validation_n": 470
+    },
+    "tlt|h5|M3": {
+      "horizon": 5,
+      "model": "M3",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.00035392314521765823,
+      "validation_n": 470
+    },
+    "tlt|h5|M4": {
+      "horizon": 5,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0003585550499289192,
+      "validation_n": 470
+    },
+    "tlt|h5|M5": {
+      "horizon": 5,
+      "model": "M5",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0003582692569499563,
+      "validation_n": 470
+    },
+    "tlt|h5|M6": {
+      "horizon": 5,
+      "model": "M6",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0003578001782221267,
+      "validation_n": 470
+    },
+    "tlt|h5|M7": {
+      "horizon": 5,
+      "model": "M7",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.00035832414749077034,
+      "validation_n": 470
+    },
+    "tlt|h5|M8": {
+      "horizon": 5,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0003570167802537097,
+      "validation_n": 470
+    },
+    "tlt|h5|M8_K2": {
+      "horizon": 5,
+      "model": "M8_K2",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.00036287511436186527,
+      "validation_n": 470
+    },
+    "tlt|h5|M8_K3": {
+      "horizon": 5,
+      "model": "M8_K3",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.00036135083241328834,
+      "validation_n": 470
+    },
+    "tlt|h5|M8_K5": {
+      "horizon": 5,
+      "model": "M8_K5",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0003569558817338903,
+      "validation_n": 470
+    },
+    "tlt|h5|M8_K6": {
+      "horizon": 5,
+      "model": "M8_K6",
+      "parameter": 1000.0,
+      "target": "tlt",
+      "validation_mse": 0.0003562606349227658,
+      "validation_n": 470
+    },
+    "tlt|h5|M9": {
+      "horizon": 5,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "tlt",
+      "validation_mse": 0.0003683368770594794,
+      "validation_n": 470
+    },
+    "y10|h10|M0": {
+      "horizon": 10,
+      "model": "M0",
+      "parameter": null,
+      "target": "y10",
+      "validation_mse": 203.98008849557522,
+      "validation_n": 452
+    },
+    "y10|h10|M1": {
+      "horizon": 10,
+      "model": "M1",
+      "parameter": null,
+      "target": "y10",
+      "validation_mse": 213.62693482477957,
+      "validation_n": 452
+    },
+    "y10|h10|M2": {
+      "horizon": 10,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 210.64770222831856,
+      "validation_n": 452
+    },
+    "y10|h10|M4": {
+      "horizon": 10,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 212.94375571593918,
+      "validation_n": 452
+    },
+    "y10|h10|M8": {
+      "horizon": 10,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 215.53042527090446,
+      "validation_n": 452
+    },
+    "y10|h10|M9": {
+      "horizon": 10,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "y10",
+      "validation_mse": 218.65652236955037,
+      "validation_n": 452
+    },
+    "y10|h1|M0": {
+      "horizon": 1,
+      "model": "M0",
+      "parameter": null,
+      "target": "y10",
+      "validation_mse": 24.663113006396596,
+      "validation_n": 469
+    },
+    "y10|h1|M1": {
+      "horizon": 1,
+      "model": "M1",
+      "parameter": null,
+      "target": "y10",
+      "validation_mse": 24.714413884732053,
+      "validation_n": 469
+    },
+    "y10|h1|M2": {
+      "horizon": 1,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 24.749516446771082,
+      "validation_n": 469
+    },
+    "y10|h1|M4": {
+      "horizon": 1,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 24.669523063114276,
+      "validation_n": 469
+    },
+    "y10|h1|M8": {
+      "horizon": 1,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 24.612251210934016,
+      "validation_n": 469
+    },
+    "y10|h1|M9": {
+      "horizon": 1,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "y10",
+      "validation_mse": 24.66703797692483,
+      "validation_n": 469
+    },
+    "y10|h20|M0": {
+      "horizon": 20,
+      "model": "M0",
+      "parameter": null,
+      "target": "y10",
+      "validation_mse": 387.9515011547344,
+      "validation_n": 433
+    },
+    "y10|h20|M1": {
+      "horizon": 20,
+      "model": "M1",
+      "parameter": null,
+      "target": "y10",
+      "validation_mse": 428.0680615513757,
+      "validation_n": 433
+    },
+    "y10|h20|M2": {
+      "horizon": 20,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 424.4772063516998,
+      "validation_n": 433
+    },
+    "y10|h20|M4": {
+      "horizon": 20,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 430.4443482604106,
+      "validation_n": 433
+    },
+    "y10|h20|M8": {
+      "horizon": 20,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 433.22324246298194,
+      "validation_n": 433
+    },
+    "y10|h20|M9": {
+      "horizon": 20,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "y10",
+      "validation_mse": 400.82596798968837,
+      "validation_n": 433
+    },
+    "y10|h5|M0": {
+      "horizon": 5,
+      "model": "M0",
+      "parameter": null,
+      "target": "y10",
+      "validation_mse": 103.96969696969698,
+      "validation_n": 462
+    },
+    "y10|h5|M1": {
+      "horizon": 5,
+      "model": "M1",
+      "parameter": null,
+      "target": "y10",
+      "validation_mse": 105.37015797765201,
+      "validation_n": 462
+    },
+    "y10|h5|M10": {
+      "horizon": 5,
+      "model": "M10",
+      "parameter": 100.0,
+      "target": "y10",
+      "validation_mse": 110.97590570794529,
+      "validation_n": 462
+    },
+    "y10|h5|M11": {
+      "horizon": 5,
+      "model": "M11",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 105.84940792702825,
+      "validation_n": 462
+    },
+    "y10|h5|M12": {
+      "horizon": 5,
+      "model": "M12",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 105.79942356269096,
+      "validation_n": 462
+    },
+    "y10|h5|M2": {
+      "horizon": 5,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 105.24323361481575,
+      "validation_n": 462
+    },
+    "y10|h5|M3": {
+      "horizon": 5,
+      "model": "M3",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 105.07114533919244,
+      "validation_n": 462
+    },
+    "y10|h5|M4": {
+      "horizon": 5,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 106.40425752212735,
+      "validation_n": 462
+    },
+    "y10|h5|M5": {
+      "horizon": 5,
+      "model": "M5",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 106.4245417046493,
+      "validation_n": 462
+    },
+    "y10|h5|M6": {
+      "horizon": 5,
+      "model": "M6",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 106.54630294817431,
+      "validation_n": 462
+    },
+    "y10|h5|M7": {
+      "horizon": 5,
+      "model": "M7",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 106.77232388290507,
+      "validation_n": 462
+    },
+    "y10|h5|M8": {
+      "horizon": 5,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 106.39535855875545,
+      "validation_n": 462
+    },
+    "y10|h5|M8_K2": {
+      "horizon": 5,
+      "model": "M8_K2",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 107.0888277707364,
+      "validation_n": 462
+    },
+    "y10|h5|M8_K3": {
+      "horizon": 5,
+      "model": "M8_K3",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 106.55055759369777,
+      "validation_n": 462
+    },
+    "y10|h5|M8_K5": {
+      "horizon": 5,
+      "model": "M8_K5",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 106.3826458854428,
+      "validation_n": 462
+    },
+    "y10|h5|M8_K6": {
+      "horizon": 5,
+      "model": "M8_K6",
+      "parameter": 1000.0,
+      "target": "y10",
+      "validation_mse": 105.70831628275864,
+      "validation_n": 462
+    },
+    "y10|h5|M9": {
+      "horizon": 5,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "y10",
+      "validation_mse": 111.12948957562041,
+      "validation_n": 462
+    },
+    "y30|h10|M0": {
+      "horizon": 10,
+      "model": "M0",
+      "parameter": null,
+      "target": "y30",
+      "validation_mse": 204.52212389380531,
+      "validation_n": 452
+    },
+    "y30|h10|M1": {
+      "horizon": 10,
+      "model": "M1",
+      "parameter": null,
+      "target": "y30",
+      "validation_mse": 224.74288527074486,
+      "validation_n": 452
+    },
+    "y30|h10|M2": {
+      "horizon": 10,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 223.12901245493433,
+      "validation_n": 452
+    },
+    "y30|h10|M4": {
+      "horizon": 10,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 229.86272471485262,
+      "validation_n": 452
+    },
+    "y30|h10|M8": {
+      "horizon": 10,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 232.51337274114363,
+      "validation_n": 452
+    },
+    "y30|h10|M9": {
+      "horizon": 10,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "y30",
+      "validation_mse": 238.6978231267482,
+      "validation_n": 452
+    },
+    "y30|h1|M0": {
+      "horizon": 1,
+      "model": "M0",
+      "parameter": null,
+      "target": "y30",
+      "validation_mse": 25.33901918976545,
+      "validation_n": 469
+    },
+    "y30|h1|M1": {
+      "horizon": 1,
+      "model": "M1",
+      "parameter": null,
+      "target": "y30",
+      "validation_mse": 25.511593775172244,
+      "validation_n": 469
+    },
+    "y30|h1|M2": {
+      "horizon": 1,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 25.525570316790375,
+      "validation_n": 469
+    },
+    "y30|h1|M4": {
+      "horizon": 1,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 25.481185767709288,
+      "validation_n": 469
+    },
+    "y30|h1|M8": {
+      "horizon": 1,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 25.392135652353918,
+      "validation_n": 469
+    },
+    "y30|h1|M9": {
+      "horizon": 1,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "y30",
+      "validation_mse": 25.50224597481219,
+      "validation_n": 469
+    },
+    "y30|h20|M0": {
+      "horizon": 20,
+      "model": "M0",
+      "parameter": null,
+      "target": "y30",
+      "validation_mse": 386.4295612009238,
+      "validation_n": 433
+    },
+    "y30|h20|M1": {
+      "horizon": 20,
+      "model": "M1",
+      "parameter": null,
+      "target": "y30",
+      "validation_mse": 468.6742171609992,
+      "validation_n": 433
+    },
+    "y30|h20|M2": {
+      "horizon": 20,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 458.10878591133473,
+      "validation_n": 433
+    },
+    "y30|h20|M4": {
+      "horizon": 20,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 474.6535094408221,
+      "validation_n": 433
+    },
+    "y30|h20|M8": {
+      "horizon": 20,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 478.065199212601,
+      "validation_n": 433
+    },
+    "y30|h20|M9": {
+      "horizon": 20,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "y30",
+      "validation_mse": 463.52078243994987,
+      "validation_n": 433
+    },
+    "y30|h5|M0": {
+      "horizon": 5,
+      "model": "M0",
+      "parameter": null,
+      "target": "y30",
+      "validation_mse": 100.95021645021644,
+      "validation_n": 462
+    },
+    "y30|h5|M1": {
+      "horizon": 5,
+      "model": "M1",
+      "parameter": null,
+      "target": "y30",
+      "validation_mse": 104.74128568296162,
+      "validation_n": 462
+    },
+    "y30|h5|M10": {
+      "horizon": 5,
+      "model": "M10",
+      "parameter": 100.0,
+      "target": "y30",
+      "validation_mse": 112.51425589675166,
+      "validation_n": 462
+    },
+    "y30|h5|M11": {
+      "horizon": 5,
+      "model": "M11",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 107.51354304751484,
+      "validation_n": 462
+    },
+    "y30|h5|M12": {
+      "horizon": 5,
+      "model": "M12",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 106.0417694399186,
+      "validation_n": 462
+    },
+    "y30|h5|M2": {
+      "horizon": 5,
+      "model": "M2",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 105.39204158646743,
+      "validation_n": 462
+    },
+    "y30|h5|M3": {
+      "horizon": 5,
+      "model": "M3",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 107.08203486795215,
+      "validation_n": 462
+    },
+    "y30|h5|M4": {
+      "horizon": 5,
+      "model": "M4",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 108.4380872620232,
+      "validation_n": 462
+    },
+    "y30|h5|M5": {
+      "horizon": 5,
+      "model": "M5",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 108.37222238126952,
+      "validation_n": 462
+    },
+    "y30|h5|M6": {
+      "horizon": 5,
+      "model": "M6",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 108.2751516912575,
+      "validation_n": 462
+    },
+    "y30|h5|M7": {
+      "horizon": 5,
+      "model": "M7",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 108.58657069593062,
+      "validation_n": 462
+    },
+    "y30|h5|M8": {
+      "horizon": 5,
+      "model": "M8",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 108.00469728863479,
+      "validation_n": 462
+    },
+    "y30|h5|M8_K2": {
+      "horizon": 5,
+      "model": "M8_K2",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 109.47683885139888,
+      "validation_n": 462
+    },
+    "y30|h5|M8_K3": {
+      "horizon": 5,
+      "model": "M8_K3",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 109.04633769368726,
+      "validation_n": 462
+    },
+    "y30|h5|M8_K5": {
+      "horizon": 5,
+      "model": "M8_K5",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 107.75821615175542,
+      "validation_n": 462
+    },
+    "y30|h5|M8_K6": {
+      "horizon": 5,
+      "model": "M8_K6",
+      "parameter": 1000.0,
+      "target": "y30",
+      "validation_mse": 107.4293607626799,
+      "validation_n": 462
+    },
+    "y30|h5|M9": {
+      "horizon": 5,
+      "model": "M9",
+      "parameter": 100.0,
+      "target": "y30",
+      "validation_mse": 112.63393972364054,
+      "validation_n": 462
+    }
+  },
+  "selection_rule": "minimum pooled 2014-2016 MSE; ties prefer stronger Ridge regularization or fewer trees",
+  "series_sha256": "f9331ae175c2f6d866f4f2d34b9f177753e3a0d85e1ca94f7d6c4c5d9bc84a28",
+  "track": "pit",
+  "validation_candidates_sha256": "c0a02bfaecc346575c9215bfd72b7267a99551ff153aec8720054d5b41cfa6bf"
+}

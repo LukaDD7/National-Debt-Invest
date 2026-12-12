@@ -1,0 +1,3 @@
+# 已失效报告快照
+
+此目录保存 8b3752fd8b4afaca85c104e4bed69f113220de70 及受污染运行的原始报告副本，全部标记为 INVALIDATED_LOOKAHEAD_BIAS，仅用于缺陷复盘。不得作为研究结果引用。新结论以 P0_LOOKAHEAD_REPAIR_REPORT_CN.md 为准。

@@ -1,0 +1,838 @@
+FFFFFFFFF                                                                [100%]
+=================================== FAILURES ===================================
+_________ test_real_date_counterexample_detects_legacy_momentum_offset _________
+
+    def test_real_date_counterexample_detects_legacy_momentum_offset():
+        sessions = nyse_sessions()
+        market_sessions = sessions[sessions >= pd.Timestamp("2005-01-03")]
+        returns = pd.DataFrame(
+            {"close_log_return": np.arange(1, len(market_sessions) + 1, dtype=float)},
+            index=market_sessions,
+        )
+        decision = pd.Timestamp("2017-01-03")
+        position = sessions.get_loc(decision)
+        legacy = returns["close_log_return"].iloc[position - 19:position + 1]
+        expected_dates = sessions[position - 19:position + 1]
+        assert legacy.index.min() == pd.Timestamp("2017-01-06")
+        assert legacy.index.max() == pd.Timestamp("2017-02-03")
+        assert expected_dates.min() == pd.Timestamp("2016-12-05")
+        assert expected_dates.max() == decision
+        assert (legacy.index > decision).all()
+        expected = returns["close_log_return"].reindex(expected_dates).sum()
+>       assert momentum_signal(returns, decision) == pytest.approx(expected)
+E       assert 60690.0 == 60250.0 ± 0.06025
+E         
+E         comparison failed
+E         Obtained: 60690.0
+E         Expected: 60250.0 ± 0.06025
+
+tests/test_p0_lookahead_repair.py:73: AssertionError
+_______________ test_real_date_feature_windows_and_source_audit ________________
+
+self = Index(['decision_date', 'feature_valid', 'common_observation_date',
+       'feature_max_available_date', 'sequence_id'...wti_spread', 'spread_change5', 'curve_10_2', 'curve_30_10',
+       'bei5_level', 'real10_level'],
+      dtype='object')
+key = 'tlt_ret5_window_start'
+
+    def get_loc(self, key):
+        """
+        Get integer location, slice or boolean mask for requested label.
+    
+        Parameters
+        ----------
+        key : label
+    
+        Returns
+        -------
+        int if unique index, slice if monotonic index, else mask
+    
+        Examples
+        --------
+        >>> unique_index = pd.Index(list('abc'))
+        >>> unique_index.get_loc('b')
+        1
+    
+        >>> monotonic_index = pd.Index(list('abbc'))
+        >>> monotonic_index.get_loc('b')
+        slice(1, 3, None)
+    
+        >>> non_monotonic_index = pd.Index(list('abcb'))
+        >>> non_monotonic_index.get_loc('b')
+        array([False,  True, False,  True])
+        """
+        casted_key = self._maybe_cast_indexer(key)
+        try:
+>           return self._engine.get_loc(casted_key)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../.venv.nosync/lib/python3.11/site-packages/pandas/core/indexes/base.py:3812: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pandas/_libs/index.pyx:167: in pandas._libs.index.IndexEngine.get_loc
+    ???
+pandas/_libs/index.pyx:196: in pandas._libs.index.IndexEngine.get_loc
+    ???
+pandas/_libs/hashtable_class_helper.pxi:7088: in pandas._libs.hashtable.PyObjectHashTable.get_item
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   ???
+E   KeyError: 'tlt_ret5_window_start'
+
+pandas/_libs/hashtable_class_helper.pxi:7096: KeyError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x115da0190>
+
+    def test_real_date_feature_windows_and_source_audit(monkeypatch):
+        sessions = nyse_sessions("2016-11-01", "2017-02-03")
+        decision = pd.Timestamp("2017-01-03")
+        stream = stream_frame(pd.DatetimeIndex([decision]))
+        result = single_date_features(stream, market_frame(sessions), decision, monkeypatch)
+>       assert result["tlt_ret5_window_start"] == pd.Timestamp("2016-12-27")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_p0_lookahead_repair.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../.venv.nosync/lib/python3.11/site-packages/pandas/core/series.py:1133: in __getitem__
+    return self._get_value(key)
+           ^^^^^^^^^^^^^^^^^^^^
+../../.venv.nosync/lib/python3.11/site-packages/pandas/core/series.py:1249: in _get_value
+    loc = self.index.get_loc(label)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Index(['decision_date', 'feature_valid', 'common_observation_date',
+       'feature_max_available_date', 'sequence_id'...wti_spread', 'spread_change5', 'curve_10_2', 'curve_30_10',
+       'bei5_level', 'real10_level'],
+      dtype='object')
+key = 'tlt_ret5_window_start'
+
+    def get_loc(self, key):
+        """
+        Get integer location, slice or boolean mask for requested label.
+    
+        Parameters
+        ----------
+        key : label
+    
+        Returns
+        -------
+        int if unique index, slice if monotonic index, else mask
+    
+        Examples
+        --------
+        >>> unique_index = pd.Index(list('abc'))
+        >>> unique_index.get_loc('b')
+        1
+    
+        >>> monotonic_index = pd.Index(list('abbc'))
+        >>> monotonic_index.get_loc('b')
+        slice(1, 3, None)
+    
+        >>> non_monotonic_index = pd.Index(list('abcb'))
+        >>> non_monotonic_index.get_loc('b')
+        array([False,  True, False,  True])
+        """
+        casted_key = self._maybe_cast_indexer(key)
+        try:
+            return self._engine.get_loc(casted_key)
+        except KeyError as err:
+            if isinstance(casted_key, slice) or (
+                isinstance(casted_key, abc.Iterable)
+                and any(isinstance(x, slice) for x in casted_key)
+            ):
+                raise InvalidIndexError(key)
+>           raise KeyError(key) from err
+E           KeyError: 'tlt_ret5_window_start'
+
+../../.venv.nosync/lib/python3.11/site-packages/pandas/core/indexes/base.py:3819: KeyError
+__________ test_etf_availability_is_recorded_without_macro_visibility __________
+
+self = Index(['decision_date', 'feature_valid', 'invalid_reason'], dtype='object')
+key = 'macro_input_max_available_date'
+
+    def get_loc(self, key):
+        """
+        Get integer location, slice or boolean mask for requested label.
+    
+        Parameters
+        ----------
+        key : label
+    
+        Returns
+        -------
+        int if unique index, slice if monotonic index, else mask
+    
+        Examples
+        --------
+        >>> unique_index = pd.Index(list('abc'))
+        >>> unique_index.get_loc('b')
+        1
+    
+        >>> monotonic_index = pd.Index(list('abbc'))
+        >>> monotonic_index.get_loc('b')
+        slice(1, 3, None)
+    
+        >>> non_monotonic_index = pd.Index(list('abcb'))
+        >>> non_monotonic_index.get_loc('b')
+        array([False,  True, False,  True])
+        """
+        casted_key = self._maybe_cast_indexer(key)
+        try:
+>           return self._engine.get_loc(casted_key)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../.venv.nosync/lib/python3.11/site-packages/pandas/core/indexes/base.py:3812: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+pandas/_libs/index.pyx:167: in pandas._libs.index.IndexEngine.get_loc
+    ???
+pandas/_libs/index.pyx:196: in pandas._libs.index.IndexEngine.get_loc
+    ???
+pandas/_libs/hashtable_class_helper.pxi:7088: in pandas._libs.hashtable.PyObjectHashTable.get_item
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   ???
+E   KeyError: 'macro_input_max_available_date'
+
+pandas/_libs/hashtable_class_helper.pxi:7096: KeyError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11307ebd0>
+
+    def test_etf_availability_is_recorded_without_macro_visibility(monkeypatch):
+        sessions = nyse_sessions("2016-11-01", "2017-02-03")
+        decision = pd.Timestamp("2017-01-03")
+        stream = stream_frame(pd.DatetimeIndex([decision]))
+        stream["first_emitted_on"] = pd.Timestamp("2017-01-04")
+        result = single_date_features(stream, market_frame(sessions), decision, monkeypatch)
+        assert not result["feature_valid"]
+>       assert pd.isna(result["macro_input_max_available_date"])
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_p0_lookahead_repair.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../.venv.nosync/lib/python3.11/site-packages/pandas/core/series.py:1133: in __getitem__
+    return self._get_value(key)
+           ^^^^^^^^^^^^^^^^^^^^
+../../.venv.nosync/lib/python3.11/site-packages/pandas/core/series.py:1249: in _get_value
+    loc = self.index.get_loc(label)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Index(['decision_date', 'feature_valid', 'invalid_reason'], dtype='object')
+key = 'macro_input_max_available_date'
+
+    def get_loc(self, key):
+        """
+        Get integer location, slice or boolean mask for requested label.
+    
+        Parameters
+        ----------
+        key : label
+    
+        Returns
+        -------
+        int if unique index, slice if monotonic index, else mask
+    
+        Examples
+        --------
+        >>> unique_index = pd.Index(list('abc'))
+        >>> unique_index.get_loc('b')
+        1
+    
+        >>> monotonic_index = pd.Index(list('abbc'))
+        >>> monotonic_index.get_loc('b')
+        slice(1, 3, None)
+    
+        >>> non_monotonic_index = pd.Index(list('abcb'))
+        >>> non_monotonic_index.get_loc('b')
+        array([False,  True, False,  True])
+        """
+        casted_key = self._maybe_cast_indexer(key)
+        try:
+            return self._engine.get_loc(casted_key)
+        except KeyError as err:
+            if isinstance(casted_key, slice) or (
+                isinstance(casted_key, abc.Iterable)
+                and any(isinstance(x, slice) for x in casted_key)
+            ):
+                raise InvalidIndexError(key)
+>           raise KeyError(key) from err
+E           KeyError: 'macro_input_max_available_date'
+
+../../.venv.nosync/lib/python3.11/site-packages/pandas/core/indexes/base.py:3819: KeyError
+____ test_future_mutation_invariance_for_features_momentum_and_fixed_model _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1154f6610>
+
+    def test_future_mutation_invariance_for_features_momentum_and_fixed_model(monkeypatch):
+        sessions = nyse_sessions("2016-11-01", "2017-02-03")
+        decision_dates = nyse_sessions("2016-12-19", "2017-01-03")
+        stream = stream_frame(decision_dates)
+        market = market_frame(sessions)
+        monkeypatch.setattr(features_module, "nyse_sessions", lambda *args: decision_dates)
+        original = build_decision_features(stream, market)
+        train = original[original["feature_valid"]]
+>       model = SupervisedModel("M4", 1.0).fit(train, np.arange(len(train), dtype=float))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_p0_lookahead_repair.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/macroquant/models.py:103: in fit
+    design = self.design(frame, fit=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/macroquant/models.py:91: in design
+    self.scaler = StandardScaler().fit(values)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv.nosync/lib/python3.11/site-packages/sklearn/preprocessing/_data.py:928: in fit
+    return self.partial_fit(X, y, sample_weight)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv.nosync/lib/python3.11/site-packages/sklearn/base.py:1403: in wrapper
+    return fit_method(estimator, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.venv.nosync/lib/python3.11/site-packages/sklearn/preprocessing/_data.py:965: in partial_fit
+    X = validate_data(
+../../.venv.nosync/lib/python3.11/site-packages/sklearn/utils/validation.py:3041: in validate_data
+    out = check_array(X, input_name="X", **check_params)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+array = array([], shape=(0, 30), dtype=float64), accept_sparse = ('csr', 'csc')
+accept_large_sparse = True, dtype = None, order = None, copy = False
+force_writeable = False, ensure_all_finite = 'allow-nan'
+ensure_non_negative = False, ensure_2d = True, allow_nd = False
+ensure_min_samples = 1, ensure_min_features = 1, estimator = StandardScaler()
+input_name = 'X'
+
+    def check_array(
+        array,
+        accept_sparse=False,
+        *,
+        accept_large_sparse=True,
+        dtype="numeric",
+        order=None,
+        copy=False,
+        force_writeable=False,
+        ensure_all_finite=True,
+        ensure_non_negative=False,
+        ensure_2d=True,
+        allow_nd=False,
+        ensure_min_samples=1,
+        ensure_min_features=1,
+        estimator=None,
+        input_name="",
+    ):
+        """Input validation on an array, list, sparse matrix or similar.
+    
+        By default, the input is checked to be a non-empty 2D array containing
+        only finite values. If the dtype of the array is object, attempt
+        converting to float, raising on failure.
+    
+        Parameters
+        ----------
+        array : object
+            Input object to check / convert.
+    
+        accept_sparse : str, bool or list/tuple of str, default=False
+            String[s] representing allowed sparse matrix formats, such as 'csc',
+            'csr', etc. If the input is sparse but not in the allowed format,
+            it will be converted to the first listed format. True allows the input
+            to be any format. False means that a sparse matrix input will
+            raise an error.
+    
+        accept_large_sparse : bool, default=True
+            If a CSR, CSC, COO or BSR sparse matrix is supplied and accepted by
+            accept_sparse, accept_large_sparse=False will cause it to be accepted
+            only if its indices are stored with a 32-bit dtype.
+    
+            .. versionadded:: 0.20
+    
+        dtype : 'numeric', type, list of type or None, default='numeric'
+            Data type of result. If None, the dtype of the input is preserved.
+            If "numeric", dtype is preserved unless array.dtype is object.
+            If dtype is a list of types, conversion on the first type is only
+            performed if the dtype of the input is not in the list.
+    
+        order : {'F', 'C'} or None, default=None
+            Whether an array will be forced to be fortran or c-style.
+            When order is None (default), then if copy=False, nothing is ensured
+            about the memory layout of the output array; otherwise (copy=True)
+            the memory layout of the returned array is kept as close as possible
+            to the original array.
+    
+        copy : bool, default=False
+            Whether a forced copy will be triggered. If copy=False, a copy might
+            be triggered by a conversion.
+    
+        force_writeable : bool, default=False
+            Whether to force the output array to be writeable. If True, the returned array
+            is guaranteed to be writeable, which may require a copy. Otherwise the
+            writeability of the input array is preserved.
+    
+            .. versionadded:: 1.6
+    
+        ensure_all_finite : bool or 'allow-nan', default=True
+            Whether to raise an error on np.inf, np.nan, pd.NA in array. The
+            possibilities are:
+    
+            - True: Force all values of array to be finite.
+            - False: accepts np.inf, np.nan, pd.NA in array.
+            - 'allow-nan': accepts only np.nan and pd.NA values in array. Values
+              cannot be infinite.
+    
+            .. versionadded:: 1.6
+               `force_all_finite` was renamed to `ensure_all_finite`.
+    
+        ensure_non_negative : bool, default=False
+            Make sure the array has only non-negative values. If True, an array that
+            contains negative values will raise a ValueError.
+    
+            .. versionadded:: 1.6
+    
+        ensure_2d : bool, default=True
+            Whether to raise a value error if array is not 2D.
+    
+        allow_nd : bool, default=False
+            Whether to allow array.ndim > 2.
+    
+        ensure_min_samples : int, default=1
+            Make sure that the array has a minimum number of samples in its first
+            axis (rows for a 2D array). Setting to 0 disables this check.
+    
+        ensure_min_features : int, default=1
+            Make sure that the 2D array has some minimum number of features
+            (columns). The default value of 1 rejects empty datasets.
+            This check is only enforced when the input data has effectively 2
+            dimensions or is originally 1D and ``ensure_2d`` is True. Setting to 0
+            disables this check.
+    
+        estimator : str or estimator instance, default=None
+            If passed, include the name of the estimator in warning messages.
+    
+        input_name : str, default=""
+            The data name used to construct the error message. In particular
+            if `input_name` is "X" and the data has NaN values and
+            allow_nan is False, the error message will link to the imputer
+            documentation.
+    
+            .. versionadded:: 1.1.0
+    
+        Returns
+        -------
+        array_converted : object
+            The converted and validated array: a numpy array, Array API compatible array,
+            sparse array or sparse matrix.
+    
+        Examples
+        --------
+        >>> from sklearn.utils.validation import check_array
+        >>> X = [[1, 2, 3], [4, 5, 6]]
+        >>> X_checked = check_array(X)
+        >>> X_checked
+        array([[1, 2, 3], [4, 5, 6]])
+        """
+        if isinstance(array, np.matrix):
+            raise TypeError(
+                "np.matrix is not supported. Please convert to a numpy array with "
+                "np.asarray. For more information see: "
+                "https://numpy.org/doc/stable/reference/generated/numpy.matrix.html"
+            )
+    
+        xp, is_array_api_compliant = get_namespace(array)
+    
+        # store reference to original array to check if copy is needed when
+        # function returns
+        array_orig = array
+    
+        # store whether originally we wanted numeric dtype
+        dtype_numeric = isinstance(dtype, str) and dtype == "numeric"
+    
+        dtype_orig = getattr(array, "dtype", None)
+        if not is_array_api_compliant and not hasattr(dtype_orig, "kind"):
+            # not a data type (e.g. a column named dtype in a pandas DataFrame)
+            dtype_orig = None
+    
+        # check if the object contains several dtypes (typically a pandas
+        # DataFrame), and store them. If not, store None.
+        dtypes_orig = None
+        pandas_requires_conversion = False
+        # track if we have a Series-like object to raise a better error message
+        type_if_series = None
+        # For dataframes, use narwhals
+        if _nw_into_df_or_series(array):
+            array_df = nw.from_native(array, allow_series=True)
+        else:
+            array_df = None
+    
+        # pandas.DataFrame may have sparse columns
+        is_pandas_fully_sparse_df = False
+        if (
+            array_df is not None
+            and array_df.implementation.is_pandas()
+            and len(array_df.shape) >= 2
+        ):
+            # Throw warning if some columns are sparse. If all columns are sparse, then
+            # array.sparse exists and sparsity will be preserved (later).
+            from pandas import SparseDtype
+    
+            def is_pd_sparse(dtype):
+                return isinstance(dtype, SparseDtype)
+    
+            # Note that array may be a narhwals.DataFrame backed by a pandas.DataFrame.
+            df_pandas = array_df.to_native()
+            if hasattr(df_pandas, "sparse") and df_pandas.dtypes.apply(is_pd_sparse).all():
+                # All columns of the pandas.DataFrame are sparse. Note that the `sparse`
+                # attribute is not a guaranteed detection for all sparse columns.
+                is_pandas_fully_sparse_df = True
+            elif df_pandas.dtypes.apply(is_pd_sparse).any():
+                warnings.warn(
+                    "pandas.DataFrame with sparse columns found."
+                    "It will be converted to a dense numpy array."
+                )
+    
+            dtypes_orig = list(df_pandas.dtypes)
+            pandas_requires_conversion = any(
+                _pandas_dtype_needs_early_conversion(i) for i in dtypes_orig
+            )
+            has_pandas_string = any(_is_pandas_string_dtype(d) for d in dtypes_orig)
+            if all(isinstance(dtype_iter, np.dtype) for dtype_iter in dtypes_orig):
+                dtype_orig = np.result_type(*dtypes_orig)
+            elif has_pandas_string:
+                # Force object if any of the dtypes is a StringDtype.
+                dtype_orig = object
+            elif pandas_requires_conversion and any(d == object for d in dtypes_orig):
+                # Force object if any of the dtypes is an object
+                dtype_orig = object
+    
+        elif (_is_extension_array_dtype(array) or hasattr(array, "iloc")) and hasattr(
+            array, "dtype"
+        ):
+            # array is a pandas series or a pandas array.
+            type_if_series = type(array)
+            pandas_requires_conversion = _pandas_dtype_needs_early_conversion(array.dtype)
+            if isinstance(array.dtype, np.dtype):
+                dtype_orig = array.dtype
+            elif _is_pandas_string_dtype(array.dtype):
+                # pandas 3 uses StringDtype for string columns instead of object.
+                # Treat as object so that dtype_numeric detection works correctly.
+                dtype_orig = object
+            else:
+                # Set to None to let array.astype work out the best dtype
+                dtype_orig = None
+    
+        if dtype_numeric:
+            if dtype_orig is not None and (
+                (hasattr(dtype_orig, "kind") and dtype_orig.kind == "O")
+                or dtype_orig == object
+            ):
+                # if input is object, convert to float.
+                dtype = xp.float64
+            else:
+                dtype = None
+    
+        if isinstance(dtype, (list, tuple)):
+            if dtype_orig is not None and dtype_orig in dtype:
+                # no dtype conversion required
+                dtype = None
+            else:
+                # dtype conversion required. Let's select the first element of the
+                # list of accepted types.
+                dtype = dtype[0]
+    
+        if pandas_requires_conversion:
+            # pandas dataframe requires conversion earlier to handle extension dtypes with
+            # nans
+            # Use the original dtype for conversion if dtype is None
+            new_dtype = dtype_orig if dtype is None else dtype
+            array = array.astype(new_dtype)
+            # Since we converted here, we do not need to convert again later
+            dtype = None
+    
+        if ensure_all_finite not in (True, False, "allow-nan"):
+            raise ValueError(
+                "ensure_all_finite should be a bool or 'allow-nan'. Got "
+                f"{ensure_all_finite!r} instead."
+            )
+    
+        if dtype is not None and _is_numpy_namespace(xp):
+            # convert to dtype object to conform to Array API to be use `xp.isdtype` later
+            dtype = np.dtype(dtype)
+    
+        estimator_name = _check_estimator_name(estimator)
+        context = " by %s" % estimator_name if estimator is not None else ""
+    
+        # When all dataframe columns are sparse, convert to a sparse array
+        if is_pandas_fully_sparse_df:
+            # DataFrame.sparse only supports `to_coo`
+            array = df_pandas.sparse.to_coo()
+    
+        if sp.issparse(array):
+            _ensure_no_complex_data(array)
+            array = _ensure_sparse_format(
+                array,
+                accept_sparse=accept_sparse,
+                dtype=dtype,
+                copy=copy,
+                ensure_all_finite=ensure_all_finite,
+                accept_large_sparse=accept_large_sparse,
+                estimator_name=estimator_name,
+                input_name=input_name,
+            )
+            if ensure_2d and array.ndim < 2:
+                raise ValueError(
+                    f"Expected 2D input, got input with shape {array.shape}.\n"
+                    "Reshape your data either using array.reshape(-1, 1) if "
+                    "your data has a single feature or array.reshape(1, -1) "
+                    "if it contains a single sample."
+                )
+        else:
+            # If np.array(..) gives ComplexWarning, then we convert the warning
+            # to an error. This is needed because specifying a non complex
+            # dtype to the function converts complex to real dtype,
+            # thereby passing the test made in the lines following the scope
+            # of warnings context manager.
+            with warnings.catch_warnings():
+                try:
+                    warnings.simplefilter("error", ComplexWarning)
+                    if dtype is not None and xp.isdtype(dtype, "integral"):
+                        # Conversion float -> int should not contain NaN or
+                        # inf (numpy#14412). We cannot use casting='safe' because
+                        # then conversion float -> int would be disallowed.
+                        array = _asarray_with_order(array, order=order, xp=xp)
+                        if xp.isdtype(array.dtype, ("real floating", "complex floating")):
+                            _assert_all_finite(
+                                array,
+                                allow_nan=False,
+                                msg_dtype=dtype,
+                                estimator_name=estimator_name,
+                                input_name=input_name,
+                            )
+                        array = xp.astype(array, dtype, copy=False)
+                    else:
+                        array = _asarray_with_order(array, order=order, dtype=dtype, xp=xp)
+                except ComplexWarning as complex_warning:
+                    raise ValueError(
+                        "Complex data not supported\n{}\n".format(array)
+                    ) from complex_warning
+    
+            # It is possible that the np.array(..) gave no warning. This happens
+            # when no dtype conversion happened, for example dtype = None. The
+            # result is that np.array(..) produces an array of complex dtype
+            # and we need to catch and raise exception for such cases.
+            _ensure_no_complex_data(array)
+    
+            if ensure_2d:
+                # If input is scalar raise error
+                if array.ndim == 0:
+                    raise ValueError(
+                        "Expected 2D array, got scalar array instead:\narray={}.\n"
+                        "Reshape your data either using array.reshape(-1, 1) if "
+                        "your data has a single feature or array.reshape(1, -1) "
+                        "if it contains a single sample.".format(array)
+                    )
+                # If input is 1D raise error
+                if array.ndim == 1:
+                    # If input is a Series-like object (eg. pandas Series or polars Series)
+                    if type_if_series is not None:
+                        msg = (
+                            f"Expected a 2-dimensional container but got {type_if_series} "
+                            "instead. Pass a DataFrame containing a single row (i.e. "
+                            "single sample) or a single column (i.e. single feature) "
+                            "instead."
+                        )
+                    else:
+                        msg = (
+                            f"Expected 2D array, got 1D array instead:\narray={array}.\n"
+                            "Reshape your data either using array.reshape(-1, 1) if "
+                            "your data has a single feature or array.reshape(1, -1) "
+                            "if it contains a single sample."
+                        )
+                    raise ValueError(msg)
+    
+            if dtype_numeric and hasattr(array.dtype, "kind") and array.dtype.kind in "USV":
+                raise ValueError(
+                    "dtype='numeric' is not compatible with arrays of bytes/strings."
+                    "Convert your data to numeric values explicitly instead."
+                )
+            if not allow_nd and array.ndim >= 3:
+                raise ValueError(
+                    f"Found array with dim {array.ndim},"
+                    f" while dim <= 2 is required{context}."
+                )
+    
+            if ensure_all_finite:
+                _assert_all_finite(
+                    array,
+                    input_name=input_name,
+                    estimator_name=estimator_name,
+                    allow_nan=ensure_all_finite == "allow-nan",
+                )
+    
+            if copy:
+                if _is_numpy_namespace(xp):
+                    # only make a copy if `array` and `array_orig` may share memory`
+                    if np.may_share_memory(array, array_orig):
+                        array = _asarray_with_order(
+                            array, dtype=dtype, order=order, copy=True, xp=xp
+                        )
+                else:
+                    # always make a copy for non-numpy arrays
+                    array = _asarray_with_order(
+                        array, dtype=dtype, order=order, copy=True, xp=xp
+                    )
+    
+        if ensure_min_samples > 0:
+            n_samples = _num_samples(array)
+            if n_samples < ensure_min_samples:
+>               raise ValueError(
+                    "Found array with %d sample(s) (shape=%s) while a"
+                    " minimum of %d is required%s."
+                    % (n_samples, array.shape, ensure_min_samples, context)
+                )
+E               ValueError: Found array with 0 sample(s) (shape=(0, 30)) while a minimum of 1 is required by StandardScaler.
+
+../../.venv.nosync/lib/python3.11/site-packages/sklearn/utils/validation.py:1113: ValueError
+________________ test_prefix_equivalence_for_decision_features _________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1165a5890>
+
+    def test_prefix_equivalence_for_decision_features(monkeypatch):
+        sessions = nyse_sessions("2016-11-01", "2017-02-03")
+        decision = pd.Timestamp("2017-01-03")
+        stream = stream_frame(pd.DatetimeIndex([decision]))
+        market = market_frame(sessions)
+        full = single_date_features(stream, market, decision, monkeypatch)
+        prefix = single_date_features(stream, market.loc[:decision], decision, monkeypatch)
+        for column in ["tlt_ret5", "tlt_vol20", "tlt_ret5_window_start", "tlt_vol20_window_start", "feature_max_available_date"]:
+>           assert full[column] == prefix[column]
+E           assert np.float64(nan) == np.float64(nan)
+
+tests/test_p0_lookahead_repair.py:144: AssertionError
+__________________ test_calendar_and_market_offset_invariance __________________
+
+    def test_calendar_and_market_offset_invariance():
+        full = nyse_sessions()
+        decision = pd.Timestamp("2017-01-03")
+        dates = nyse_sessions("2016-12-05", decision)
+        values = pd.Series(np.linspace(-0.02, 0.03, len(dates)), index=dates)
+>       from macroquant.quality import historical_return_window
+E       ImportError: cannot import name 'historical_return_window' from 'macroquant.quality' (/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/runtime.nosync/p0_invalidated_snapshot/src/macroquant/quality.py)
+
+tests/test_p0_lookahead_repair.py:152: ImportError
+__________ test_missing_session_invalidates_without_extending_window ___________
+
+    def test_missing_session_invalidates_without_extending_window():
+        sessions = nyse_sessions()
+        decision = pd.Timestamp("2017-01-03")
+        expected = sessions[sessions.get_loc(decision) - 19:sessions.get_loc(decision) + 1]
+        values = pd.Series(0.001, index=expected).drop(expected[7])
+>       from macroquant.quality import historical_return_window
+E       ImportError: cannot import name 'historical_return_window' from 'macroquant.quality' (/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/runtime.nosync/p0_invalidated_snapshot/src/macroquant/quality.py)
+
+tests/test_p0_lookahead_repair.py:171: ImportError
+______ test_independent_momentum_signal_positions_and_nav_from_raw_prices ______
+
+    def test_independent_momentum_signal_positions_and_nav_from_raw_prices():
+        market = market_frame(nyse_sessions("2016-10-03", "2017-02-03"))
+        raw = market.loc[market.index >= pd.Timestamp("2016-12-01")].copy()
+        raw.loc[pd.Timestamp("2017-01-17"), "Dividends"] = 0.25
+        cycles = pd.DataFrame({
+            "decision_date": pd.to_datetime(["2017-01-03", "2017-01-10"]),
+            "entry_date": pd.to_datetime(["2017-01-04", "2017-01-11"]),
+            "exit_date": pd.to_datetime(["2017-01-11", "2017-01-19"]),
+        })
+        returns = etf_return_table(raw)
+        production_targets = {}
+        for row in cycles.itertuples():
+            signal = momentum_signal(returns, row.decision_date)
+            production_targets[row.decision_date] = {"prediction": signal, "target": int(signal > 0)}
+        production, _, _ = simulate_strategy(cycles, production_targets, returns, 0.0005, "MOM", "historical_oos")
+    
+        independent_targets = {}
+        close_returns = np.log((raw["Close"] + raw["Dividends"]) / raw["Close"].shift(1))
+        for decision in cycles["decision_date"]:
+            expected_dates = nyse_sessions("2016-12-05", decision)[-20:]
+            window = close_returns.reindex(expected_dates)
+            assert len(window) == 20 and window.notna().all() and window.index.max() == decision
+            independent_targets[decision] = int(window.sum() > 0)
+        nav = 100000.0
+        position = 0
+        independent_nav = []
+        entry_targets = {row.entry_date: independent_targets[row.decision_date] for row in cycles.itertuples()}
+        for date in production["date"]:
+            if position:
+                previous_open = raw["Open"].shift(1).loc[date]
+                nav *= (raw.at[date, "Open"] + raw.at[date, "Dividends"]) / previous_open
+            if date in entry_targets:
+                target = entry_targets[date]
+            else:
+                target = position
+            if date == cycles["exit_date"].max():
+                target = 0
+            if target != position:
+                nav = nav / 1.0005 if target else nav * 0.9995
+            position = target
+            independent_nav.append(nav)
+>       np.testing.assert_allclose(production["posttrade_nav"], independent_nav, rtol=0, atol=1e-8)
+E       AssertionError: 
+E       Not equal to tolerance rtol=0, atol=1e-08
+E       
+E       Mismatched elements: 11 / 11 (100%)
+E       First 5 mismatches are at indices:
+E        [0]: 100000.0 (ACTUAL), 99950.02498750626 (DESIRED)
+E        [1]: 100000.0 (ACTUAL), 99960.02048977179 (DESIRED)
+E        [2]: 100000.0 (ACTUAL), 99970.01699163753 (DESIRED)
+E        [3]: 100000.0 (ACTUAL), 99980.01449320343 (DESIRED)
+E        [4]: 100000.0 (ACTUAL), 99990.0129945695 (DESIRED)
+E       Max absolute difference among violations: 288.32629985
+E       Max relative difference among violations: 0.00287497
+E        ACTUAL: array([100000., 100000., 100000., 100000., 100000., 100000., 100000.,
+E              100000., 100000., 100000., 100000.])
+E        DESIRED: array([ 99950.024988,  99960.02049 ,  99970.016992,  99980.014493,
+E               99990.012995, 100000.012496, 100010.012997, 100020.014498,
+E              100278.297969, 100288.3263  , 100248.206456])
+
+tests/test_p0_lookahead_repair.py:223: AssertionError
+_____ test_prediction_generation_does_not_require_future_label_eligibility _____
+
+tmp_path = PosixPath('/private/var/folders/p6/32n8d_7104ldq4j8kf_hfb_80000gn/T/pytest-of-lucachangretta/pytest-351/test_prediction_generation_doe0')
+
+    def test_prediction_generation_does_not_require_future_label_eligibility(tmp_path):
+        decision_dates = pd.to_datetime(["2007-01-03", "2013-12-30", "2017-01-03", "2017-01-04"])
+        features = pd.DataFrame({
+            "decision_date": decision_dates,
+            "feature_valid": True,
+            "feature_max_available_date": decision_dates,
+        })
+        labels = pd.DataFrame({
+            "decision_date": decision_dates,
+            "target": "tlt",
+            "horizon": 5,
+            "entry_date": decision_dates + pd.Timedelta(days=1),
+            "exit_date": pd.to_datetime(["2007-01-10", "2013-12-31", "2017-01-10", "2017-01-11"]),
+            "label_available_date": pd.to_datetime(["2007-01-10", "2013-12-31", "2017-01-10", pd.NaT]),
+            "label_value": [0.01, 0.02, 0.03, np.nan],
+            "eligible": [True, True, True, False],
+        })
+        frames, diagnostics = process_prediction_task(features, labels, 2017, "historical_oos", "tlt", 5, ["M1"], None, {"models": tmp_path})
+        assert len(frames) == 1
+>       assert len(frames[0]) == 2
+E       assert 1 == 2
+E        +  where 1 = len(   fold           split model  ... artifact_hash  expert_fallbacks state_probs\n0  2017  historical_oos    M1  ...          None                 0          {}\n\n[1 rows x 17 columns])
+
+tests/test_p0_lookahead_repair.py:245: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_p0_lookahead_repair.py::test_real_date_counterexample_detects_legacy_momentum_offset
+FAILED tests/test_p0_lookahead_repair.py::test_real_date_feature_windows_and_source_audit
+FAILED tests/test_p0_lookahead_repair.py::test_etf_availability_is_recorded_without_macro_visibility
+FAILED tests/test_p0_lookahead_repair.py::test_future_mutation_invariance_for_features_momentum_and_fixed_model
+FAILED tests/test_p0_lookahead_repair.py::test_prefix_equivalence_for_decision_features
+FAILED tests/test_p0_lookahead_repair.py::test_calendar_and_market_offset_invariance
+FAILED tests/test_p0_lookahead_repair.py::test_missing_session_invalidates_without_extending_window
+FAILED tests/test_p0_lookahead_repair.py::test_independent_momentum_signal_positions_and_nav_from_raw_prices
+FAILED tests/test_p0_lookahead_repair.py::test_prediction_generation_does_not_require_future_label_eligibility
+9 failed in 5.76s
