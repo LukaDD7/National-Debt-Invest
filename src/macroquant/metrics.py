@@ -48,6 +48,9 @@ def forecast_metrics(predictions: pd.DataFrame, labels: pd.DataFrame) -> pd.Data
                 common = model_frame.index.intersection(m1.index)
                 aligned = model_frame.loc[common]
                 baseline = m1.loc[common]
+                if not len(common):
+                    records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, "n": 0, "coverage": 0.0, "status": "MISSING_M1_BASELINE"})
+                    continue
                 stats = forecast_statistics(aligned, baseline, denominator)
                 records.append({"split": split, "period": period, "target": target, "horizon": horizon, "model": model, **stats})
     return pd.DataFrame(records)

@@ -164,7 +164,14 @@ def research_status(run_id: str) -> dict[str, str]:
         status["MODEL"] = "MODEL_PASS" if coverage >= 0.9 else "MODEL_INCOMPLETE"
     else:
         status["MODEL"] = "MODEL_INCOMPLETE"
-    status["STATE_ASSOCIATION"] = "INCONCLUSIVE_PENDING_EXTERNAL_EVIDENCE"
+    semantics_path = run_directory / "metrics" / "state_semantics.csv"
+    status["STATE_ASSOCIATION"] = "INCONCLUSIVE"
+    if semantics_path.exists():
+        semantics = pd.read_csv(semantics_path)
+        contradicted = (semantics["status"] == "CONTRADICTED").any()
+        supported = (semantics["status"] == "SUPPORTED_ASSOCIATION").any()
+        if supported and not contradicted:
+            status["STATE_ASSOCIATION"] = "SUPPORTED_ASSOCIATION"
     paired_path = run_directory / "metrics" / "paired_tests.csv"
     predictive = False
     if base_track == "pit" and status.get("DATA") == "DATA_PASS" and paired_path.exists():

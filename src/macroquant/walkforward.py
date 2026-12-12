@@ -57,7 +57,7 @@ def state_columns(kind: str, k: int) -> list[str]:
 
 def prediction_model_groups(horizon: int) -> list[list[str]]:
     if horizon != load_config()["primary_horizon"]:
-        return [["M2", "M4", "M9"], ["M8"]]
+        return [["M0", "M1", "M2", "M4", "M9"], ["M8"]]
     return [
         ["M0", "M1", "M2", "M3", "M4", "M9"],
         ["M5", "M7"],

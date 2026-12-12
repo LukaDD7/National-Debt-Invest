@@ -73,7 +73,7 @@ def state_profiles(run_id: str) -> pd.DataFrame:
 
 
 def state_uncertainty(current: pd.DataFrame, fold: int, sample: str) -> pd.DataFrame:
-    emission = load_config()["series"]["emission_columns"]
+    emission = load_config("series")["emission_columns"]
     config = load_config()["bootstrap"]
     rng = np.random.default_rng(config["seed"])
     n_resamples = config["n_resamples"]
@@ -209,15 +209,24 @@ def monthly_macro_validation(run_id: str) -> pd.DataFrame:
     probabilities["month"] = probabilities["observation_date"].dt.to_period("M")
     monthly_p = probabilities.groupby("month")[[f"p_s{k}" for k in range(4)]].mean()
     records = []
+    from .external_validation import correlation_ci
     for series in ["indpro", "cpiaucsl"]:
         values = observations[(observations["series"] == series) & observations["value"].notna()].copy()
         values["month"] = values["observation_date"].dt.to_period("M")
         monthly = values.groupby("month")["value"].last().pct_change(fill_method=None).rename("change")
-        joined = monthly_p.join(monthly, how="inner").dropna()
+        joined = monthly_p.join(monthly, how="inner").dropna().reset_index()
         for state in range(4):
-            correlation = spearmanr(joined[f"p_s{state}"], joined["change"]).statistic if len(joined) > 2 else np.nan
-            records.append({"external_series": series, "state": state, "n": len(joined), "spearman": correlation, "status": "ASSOCIATION_NOT_CAUSAL"})
-    return pd.DataFrame(records)
+            p = f"p_s{state}"
+            result = correlation_ci(joined, "change", p, joined["month"])
+            records.append({"external_series": series, "state": state, "frequency": "monthly_block", "spearman": result["effect"], **result, "status": "ASSOCIATION_NOT_CAUSAL"})
+            for sign, group in joined[joined["change"] != 0].groupby(joined["change"] > 0):
+                records.append({"external_series": series, "state": state, "group": "increase" if sign else "decrease", "n": len(group), "effect": group[p].mean(), "status": "DESCRIPTIVE_GROUP_MEAN"})
+    result = pd.DataFrame(records)
+    testable = result["p_raw"].notna()
+    if testable.any():
+        from statsmodels.stats.multitest import multipletests
+        result.loc[testable, "p_holm"] = multipletests(result.loc[testable, "p_raw"], method="holm")[1]
+    return result
 
 
 def run_state_analysis(run_id: str) -> None:
@@ -230,4 +239,18 @@ def run_state_analysis(run_id: str) -> None:
         validations.append(run_external_validation(run_id))
     except Exception as exc:
         validations.append(pd.DataFrame([{"external_series": "KANZIG_EIA", "status": "FAILED", "error": f"{type(exc).__name__}: {exc}"}]))
-    pd.concat(validations, ignore_index=True).to_csv(ROOT / "runs" / run_id / "metrics" / "state_tests.csv", index=False)
+    result = pd.concat(validations, ignore_index=True)
+    result.to_csv(ROOT / "runs" / run_id / "metrics" / "state_tests.csv", index=False)
+    semantics = result[result.get("external_series", pd.Series(index=result.index, dtype=object)) != "KANZIG_DAILY_FRONT_SIGN_GROUP"].copy()
+    semantics["hypothesis"] = "State probability is associated with the named external series; no causal shock label"
+    semantics["supporting_evidence"] = semantics.apply(lambda row: f"effect={row.get('effect')}, CI=[{row.get('ci_lower')},{row.get('ci_upper')}]", axis=1)
+    semantics["contradicting_evidence"] = ""
+    if "association_status" not in semantics:
+        semantics["association_status"] = "INCONCLUSIVE"
+    semantics["association_status"] = semantics["association_status"].fillna("INCONCLUSIVE")
+    if "p_holm" not in semantics:
+        semantics["p_holm"] = np.nan
+    supported = (semantics["n"] >= 30) & (semantics["p_holm"] < 0.05) & ((semantics["ci_lower"] > 0) | (semantics["ci_upper"] < 0))
+    semantics.loc[supported, "association_status"] = "SUPPORTED_ASSOCIATION"
+    semantics["status"] = semantics["association_status"]
+    semantics.rename(columns={"ci_lower": "CI_lower", "ci_upper": "CI_upper"})[["state", "hypothesis", "supporting_evidence", "contradicting_evidence", "n", "effect", "CI_lower", "CI_upper", "status"]].to_csv(ROOT / "runs" / run_id / "metrics" / "state_semantics.csv", index=False)

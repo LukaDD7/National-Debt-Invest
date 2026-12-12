@@ -78,3 +78,15 @@ def test_scaler_fit_training_only_and_future_invariant():
     future.loc[1, "dy10_1"] = 100000
     first = model.design(future)[0]
     assert np.allclose(design[0], first)
+
+
+def test_state_uncertainty_uses_series_registry():
+    from macroquant.download import load_config
+    from macroquant.state_analysis import state_uncertainty
+    columns = load_config("series")["emission_columns"]
+    dates = pd.date_range("2020-01-01", periods=30, freq="D")
+    frame = pd.DataFrame({"observation_date": dates, "sequence_id": 0, **{column: np.linspace(-1, 1, 30) for column in columns}, **{f"p_s{k}": 0.25 for k in range(4)}})
+    result = state_uncertainty(frame, 2020, "evaluation")
+    assert len(result) == 36
+    assert np.isfinite(result["effect"]).all()
+    assert (result["n"] == 30).all()
