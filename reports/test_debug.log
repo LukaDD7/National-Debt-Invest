@@ -1,0 +1,75 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest
+configfile: pyproject.toml
+plugins: platformdirs-4.14.10
+collecting ... collected 0 items / 1 error
+
+==================================== ERRORS ====================================
+___________________ ERROR collecting tests/test_download.py ____________________
+tests/test_download.py:7: in <module>
+    from macroquant.download import PublicHttpClient, api_get_pages, sanitize, save_raw, sha256_bytes
+<frozen importlib._bootstrap>:1176: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1147: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:690: in _load_unlocked
+    ???
+<frozen importlib._bootstrap_external>:936: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1073: in get_code
+    ???
+<frozen importlib._bootstrap_external>:1131: in get_data
+    ???
+E   TimeoutError: [Errno 60] Operation timed out
+------------------------------- Captured stderr --------------------------------
+Timeout (0:00:30)!
+Thread 0x0000000200a6bf80 (most recent call first):
+  File "<frozen importlib._bootstrap_external>", line 1131 in get_data
+  File "<frozen importlib._bootstrap_external>", line 1032 in get_code
+  File "<frozen importlib._bootstrap_external>", line 936 in exec_module
+  File "<frozen importlib._bootstrap>", line 690 in _load_unlocked
+  File "<frozen importlib._bootstrap>", line 1147 in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 1176 in _find_and_load
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/tests/test_download.py", line 7 in <module>
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/assertion/rewrite.py", line 185 in exec_module
+  File "<frozen importlib._bootstrap>", line 690 in _load_unlocked
+  File "<frozen importlib._bootstrap>", line 1147 in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 1176 in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1204 in _gcd_import
+  File "/Users/lucachangretta/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/python3.11/importlib/__init__.py", line 126 in import_module
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/pathlib.py", line 640 in import_path
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/python.py", line 528 in importtestmodule
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/python.py", line 581 in _getobj
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/python.py", line 310 in obj
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/python.py", line 597 in _register_setup_module_fixture
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/python.py", line 584 in collect
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/runner.py", line 406 in collect
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/runner.py", line 361 in from_call
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/runner.py", line 408 in pytest_make_collect_report
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/pluggy/_execution.py", line 147 in _multicall
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/pluggy/_manager.py", line 183 in _hookexec
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/pluggy/_caller.py", line 197 in __call__
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/runner.py", line 589 in collect_one_node
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/main.py", line 898 in _collect_one_node
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/main.py", line 1059 in genitems
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/main.py", line 872 in perform_collect
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/main.py", line 397 in pytest_collection
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/pluggy/_execution.py", line 147 in _multicall
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/pluggy/_manager.py", line 183 in _hookexec
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/pluggy/_caller.py", line 197 in __call__
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/main.py", line 386 in _main
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/main.py", line 333 in wrap_session
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/main.py", line 380 in pytest_cmdline_main
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/pluggy/_execution.py", line 147 in _multicall
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/pluggy/_manager.py", line 183 in _hookexec
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/pluggy/_caller.py", line 197 in __call__
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/config/__init__.py", line 262 in _main
+  File "/Users/lucachangretta/Documents/ChatGPT/National-Debt-Invest/.venv-pip/lib/python3.11/site-packages/_pytest/config/__init__.py", line 231 in main
+  File "<string>", line 1 in <module>
+=========================== short test summary info ============================
+ERROR tests/test_download.py - TimeoutError: [Errno 60] Operation timed out
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+============================== 1 error in 50.17s ===============================

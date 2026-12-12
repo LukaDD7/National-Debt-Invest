@@ -1,0 +1,171 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .backtest import cycles_for_split, simulate_strategy
+from .download import ROOT, active_manifest, atomic_json, load_config, sha256_bytes, sha256_file, source_track, track_from_run
+from .models import common_required_columns
+from .pipeline import load_prepared
+from .states import attach_probabilities, filter_stream, fit_state_bundle, forward_step
+from .walkforward import process_prediction_task
+
+
+def verify_real_filter(run_id: str, fold: int = 2017) -> dict[str, float | int]:
+    import joblib
+    track = track_from_run(run_id)
+    _, stream, _, _ = load_prepared(track)
+    bundle = joblib.load(ROOT / "runs" / run_id / "models" / f"fold_{fold}_hmm_hmm_k4.joblib")
+    visible = stream[(stream["observation_date"] <= pd.Timestamp(f"{fold}-12-31")) & (stream["first_emitted_on"] <= pd.Timestamp(f"{fold}-12-31"))]
+    probabilities = filter_stream(visible, bundle.model, bundle.scaler, bundle.columns)
+    rng = np.random.default_rng(42)
+    max_error = 0.0
+    tested = 0
+    for sequence_id, group in visible.groupby("sequence_id"):
+        group = group[group[bundle.columns].notna().all(axis=1)]
+        if len(group) < 2:
+            continue
+        prefixes = rng.choice(np.arange(1, len(group) + 1), size=min(20, len(group)), replace=False)
+        scaled = bundle.scaler.transform(group[bundle.columns])
+        production = probabilities[probabilities["sequence_id"] == sequence_id].dropna(subset=["p_s0"]).reset_index(drop=True)
+        for prefix in prefixes:
+            expected = bundle.model.predict_proba(scaled[:prefix])[-1]
+            actual = production.iloc[int(prefix) - 1][[f"p_s{k}" for k in range(bundle.n_components)]].to_numpy(dtype=float)
+            max_error = max(max_error, float(np.max(np.abs(expected - actual))))
+            tested += 1
+    total_norm = 0.0
+    score = 0.0
+    for _, group in visible.groupby("sequence_id"):
+        group = group[group[bundle.columns].notna().all(axis=1)]
+        if not len(group):
+            continue
+        X = bundle.scaler.transform(group[bundle.columns])
+        previous = None
+        for row in X:
+            previous, norm = forward_step(row, bundle.model.means_, bundle.model.covars_, bundle.model.startprob_, bundle.model.transmat_, previous)
+            total_norm += norm
+        score += bundle.model.score(X)
+    likelihood_error = abs(total_norm - score)
+    tolerance = 1e-5 * max(1, abs(score))
+    if max_error > 1e-7 or likelihood_error > tolerance:
+        raise AssertionError(f"Real filter mismatch: prefix={max_error}, likelihood={likelihood_error}")
+    return {"fold": fold, "prefixes_tested": tested, "max_prefix_error": max_error, "likelihood_error": likelihood_error, "likelihood_tolerance": tolerance}
+
+
+def verify_future_invariance(run_id: str, fold: int = 2017) -> dict[str, float]:
+    import joblib
+    track = track_from_run(run_id)
+    _, stream, _, _ = load_prepared(track)
+    bundle = joblib.load(ROOT / "runs" / run_id / "models" / f"fold_{fold}_hmm_hmm_k4.joblib")
+    visible = stream[(stream["observation_date"] <= pd.Timestamp(f"{fold}-12-31")) & (stream["first_emitted_on"] <= pd.Timestamp(f"{fold}-12-31"))].copy()
+    cutoff = pd.Timestamp(f"{fold}-07-01")
+    changed = visible.copy()
+    mask = changed["observation_date"] >= cutoff
+    changed.loc[mask, bundle.columns] = 100000.0
+    left = filter_stream(visible, bundle.model, bundle.scaler, bundle.columns)
+    right = filter_stream(changed, bundle.model, bundle.scaler, bundle.columns)
+    columns = [f"p_s{k}" for k in range(bundle.n_components)]
+    left_past = left[left["observation_date"] < cutoff]
+    right_past = right[right["observation_date"] < cutoff]
+    error = float(np.nanmax(np.abs(left_past[columns].to_numpy() - right_past[columns].to_numpy())))
+    if error > 1e-10:
+        raise AssertionError(f"Future perturbation changed past probabilities: {error}")
+    return {"max_past_probability_change": error}
+
+
+def reproduce_small_fold(run_id: str, fold: int = 2017) -> dict[str, float | int]:
+    track = track_from_run(run_id)
+    _, stream, features, labels = load_prepared(track)
+    frozen = json.loads((ROOT / "runs" / run_id / "predictions" / "model_selection.json").read_text())["selection"]
+    predictions = []
+    for _ in range(2):
+        bundle = fit_state_bundle(stream, load_config("series")["emission_columns"], pd.Timestamp("2007-01-01"), pd.Timestamp("2016-12-30"), "hmm", 4)
+        probabilities = bundle.probabilities(stream[(stream["observation_date"] <= pd.Timestamp("2017-12-31")) & (stream["first_emitted_on"] <= pd.Timestamp("2017-12-31"))])
+        fold_features = attach_probabilities(features, probabilities, "hmm_")
+        directories = {"models": ROOT / "runs" / run_id / "logs" / "reproduction_models"}
+        directories["models"].mkdir(parents=True, exist_ok=True)
+        frames, diagnostics = process_prediction_task(fold_features, labels, fold, "historical_oos", "tlt", 5, ["M8"], frozen, directories)
+        if not frames:
+            raise RuntimeError(f"Reproduction fold failed: {diagnostics}")
+        predictions.append(frames[0].sort_values("decision_date").reset_index(drop=True))
+    prediction_error = float(np.max(np.abs(predictions[0]["prediction"] - predictions[1]["prediction"])))
+    if prediction_error > 1e-8:
+        raise AssertionError(f"Non-reproducible predictions: {prediction_error}")
+    from .availability import load_raw_frames
+    from .quality import etf_return_table
+    _, yahoo = load_raw_frames(source_track(track))
+    cycles = cycles_for_split("historical_oos", yahoo["tlt"])
+    cycles = cycles[cycles["exit_date"].dt.year == fold]
+    signals = predictions[0].set_index("decision_date")["prediction"]
+    targets = {date: {"prediction": value, "target": int(value > load_config()["signal_threshold"])} for date, value in signals.items()}
+    returns = etf_return_table(yahoo["tlt"])
+    navs = [simulate_strategy(cycles, targets, returns, 0.0005, "M8_REPRO", "historical_oos")[0]["posttrade_nav"].to_numpy() for _ in range(2)]
+    nav_error = float(np.max(np.abs(navs[0] - navs[1])))
+    if nav_error > 1e-8:
+        raise AssertionError(f"Non-reproducible NAV: {nav_error}")
+    return {"fold": fold, "n_predictions": len(predictions[0]), "max_prediction_difference": prediction_error, "max_nav_difference": nav_error}
+
+
+def independent_audit(run_id: str, reproduce: bool = True) -> dict[str, object]:
+    track = track_from_run(run_id)
+    run_directory = ROOT / "runs" / run_id
+    observations, stream, features, labels = load_prepared(track)
+    raw_hashes = []
+    for source_id, record in active_manifest(source_track(track)).items():
+        path = ROOT / record["raw_path"]
+        if path.is_file():
+            actual = sha256_file(path)
+            raw_hashes.append({"source_id": source_id, "expected": record["sha256"], "actual": actual, "match": actual == record["sha256"]})
+        elif path.is_dir():
+            pages = sorted(path.rglob("page_*.json"))
+            actual = sha256_bytes(b"".join(page.read_bytes() for page in pages))
+            raw_hashes.append({"source_id": source_id, "expected": record["sha256"], "actual": actual, "page_count": len(pages), "match": actual == record["sha256"]})
+    if not all(row["match"] for row in raw_hashes):
+        raise AssertionError("Raw hash mismatch")
+    availability_error = int((features.loc[features["feature_valid"], "feature_max_available_date"] > features.loc[features["feature_valid"], "decision_date"]).sum())
+    stream_error = int((stream["first_emitted_on"] < stream["observation_date"]).sum())
+    forbidden = [column for column in features if column.startswith(("label", "future_"))]
+    maturity_failures = 0
+    for year in load_config()["validation_years"] + load_config()["historical_years"] + [2026]:
+        cutoff = pd.Timestamp(f"{year - 1}-12-31")
+        eligible = labels[labels["decision_date"] <= cutoff]
+        maturity_failures += int(((eligible["label_available_date"] <= cutoff) & (eligible["exit_date"] > cutoff)).sum())
+    daily = pd.read_parquet(run_directory / "backtest" / "daily_nav.parquet")
+    invalid_positions = int((~daily["position_after"].isin([0, 1])).sum())
+    nonpositive_nav = int((daily["posttrade_nav"] <= 0).sum())
+    results: dict[str, object] = {
+        "run_id": run_id, "raw_hashes": raw_hashes, "availability_errors": availability_error,
+        "stream_date_errors": stream_error, "forbidden_feature_columns": forbidden,
+        "training_maturity_failures": maturity_failures, "invalid_positions": invalid_positions,
+        "nonpositive_nav": nonpositive_nav, "real_filter": verify_real_filter(run_id),
+        "future_invariance": verify_future_invariance(run_id),
+    }
+    if any([availability_error, stream_error, forbidden, maturity_failures, invalid_positions, nonpositive_nav]):
+        raise AssertionError(f"Independent audit failed: {results}")
+    if reproduce:
+        results["reproducibility"] = reproduce_small_fold(run_id)
+    secret = os.environ.get("FRED_API_KEY")
+    leaks = []
+    if secret:
+        for base in [ROOT / "src", ROOT / "config", ROOT / "reports", run_directory / "logs", ROOT / "data" / "manifests"]:
+            for path in base.rglob("*"):
+                if path.is_file() and path.suffix in {".py", ".yaml", ".json", ".jsonl", ".md", ".txt", ".log", ".csv"}:
+                    try:
+                        if secret in path.read_text(errors="ignore"):
+                            leaks.append(str(path.relative_to(ROOT)))
+                    except OSError:
+                        pass
+    results["secret_leaks"] = leaks
+    if leaks:
+        raise AssertionError(f"Credential leaks: {leaks}")
+    results["status"] = "PASS"
+    atomic_json(run_directory / "logs" / "independent_audit.json", results)
+    lines = ["# 独立端到端审计", "", f"- run_id: `{run_id}`", "- 原始文件 SHA-256：全部匹配", "- 可得日、共同观察日、训练标签成熟边界：通过", f"- 真实 HMM 前缀数：{results['real_filter']['prefixes_tested']}，最大误差：{results['real_filter']['max_prefix_error']}", f"- 未来扰动对过去概率最大影响：{results['future_invariance']['max_past_probability_change']}", f"- 仓位/NAV/秘密扫描：通过；泄漏文件数 {len(leaks)}"]
+    if reproduce:
+        lines.append(f"- 真实小折两次训练：预测最大差 {results['reproducibility']['max_prediction_difference']}，NAV 最大差 {results['reproducibility']['max_nav_difference']}")
+    (run_directory / "logs" / "independent_audit.md").write_text("\n".join(lines) + "\n")
+    return results

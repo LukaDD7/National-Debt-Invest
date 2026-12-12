@@ -1,0 +1,3 @@
+# MacroQuant-01 execution contract
+
+`docs/MacroQuant-01_Implementation_Spec_v1.0.md` is the frozen research, implementation, and acceptance contract. Do not alter sources, observations, features, labels, splits, models, trading rules, or evaluation thresholds to improve results. Record every unavoidable deviation in `reports/deviations.md` and keep it out of the primary evidence. Never select parameters using historical OOS or 2026 results. Synthetic data belong only under `tests/fixtures`. Keep API credentials in environment variables and never log or commit them. Negative and failed results must be retained.

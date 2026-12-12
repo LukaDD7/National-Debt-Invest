@@ -1,0 +1,21 @@
+fred:
+  DCOILWTICO: {name: wti, unit: USD/bbl, role: emission_alpha}
+  DCOILBRENTEU: {name: brent, unit: USD/bbl, role: emission_alpha}
+  DEXUSEU: {name: eurusd, unit: USD/EUR, role: emission_alpha}
+  VIXCLS: {name: vix, unit: index_points, role: emission_alpha}
+  DGS2: {name: y2, unit: percent, role: emission_alpha}
+  DGS10: {name: y10, unit: percent, role: alpha_target}
+  DGS30: {name: y30, unit: percent, role: alpha_target}
+  DFII10: {name: real10, unit: percent, role: emission_alpha}
+  T5YIE: {name: bei5, unit: percent, role: emission_alpha}
+  T10YIE: {name: bei10, unit: percent, role: external_validation}
+  DGS3MO: {name: y3m, unit: percent, role: cash_opportunity_cost}
+  INDPRO: {name: indpro, unit: index, role: monthly_external_validation}
+  CPIAUCSL: {name: cpiaucsl, unit: index_1982_1984_100, role: monthly_external_validation}
+yahoo:
+  SPY: {name: spy, unit: USD/share, role: emission_equity}
+  TLT: {name: tlt, unit: USD/share, role: alpha_target_trading}
+core_common: [wti, brent, eurusd, vix, y2, y10, y30, real10, bei5, spy]
+emission_columns: [oil_wti, oil_brent, equity, usd_proxy, vix_change, dy2, dreal10, dbei5]
+emission_norates_columns: [oil_wti, oil_brent, equity, usd_proxy, vix_change]
+basic_columns: [dy10_1, dy30_1, dy10_5, dy30_5, y30_level, tlt_ret5, tlt_vol20]
